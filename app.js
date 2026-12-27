@@ -17,7 +17,6 @@ const path = {
 const icon=(name,size=18)=>`<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${path[name]}"/></svg>`
 const opt=(key,label)=>`<option value="${esc(key)}">${esc(label)}</option>`
 const catMenu = () => categories.map(c => opt(c, catName(c))).join('')
-const myTasks = () => visible(board, actorId())
 const getTask = id => myTasks().find(t => t.id === Number(id))
 const active=b=>`class="${b?'current':''}" aria-pressed="${b}"`
 
@@ -41,12 +40,22 @@ const labels = () => ({
 
 // Ponovo ispiši meni i filtere na odabranom jeziku.
 
+function navigation(labels) {
+  const icons = {explore:'grid', saved:'heart', activity:'activity', guide:'help'}
+  let html = ''
+  for (const name of Object.keys(icons)) {
+    const selectedTab = name === 'guide' ? '' : active(tab === name)
+    html += `<button data-nav="${name}" ${selectedTab}>${icon(icons[name])}${labels[name]}</button>`
+  }
+  return html
+}
+
 function updateLabels() {
   const l = labels()
   document.documentElement.lang = lang
   document.title = 'HelpSpot · '+tr('Pomoć u Sarajevu', 'Help in Sarajevo')
   $('#nav').setAttribute('aria-label', tr('Glavni meni', 'Main menu'))
-  $('#nav').innerHTML=['explore','saved','activity','guide'].map((key,i)=>`<button data-nav="${key}" ${key==='guide'?'':active(tab===key)}>${icon(['grid','heart','activity','help'][i])}${l[key]}</button>`).join('')
+  $('#nav').innerHTML = navigation(l)
   document.querySelectorAll('[data-lang]').forEach(b => {
     b.classList.toggle('current', b.dataset.lang === lang)
     b.setAttribute('aria-pressed', String(b.dataset.lang === lang))
@@ -69,7 +78,11 @@ function updateLabels() {
 }
 
 function person(name, give, extra = '') {
-  return `<div class="identity"><span class="avatar" aria-hidden="true">${esc(Array.from(name)[0].toUpperCase())}</span><div><b>${esc(name)}${extra}</b><small>${role(give)}</small></div></div>`
+  const initial = Array.from(name)[0].toUpperCase()
+  return `<div class="identity">
+    <span class="avatar" aria-hidden="true">${esc(initial)}</span>
+    <div><b>${esc(name)}${extra}</b><small>${role(give)}</small></div>
+  </div>`
 }
 
 function timeText(due) {
@@ -84,16 +97,25 @@ function timeText(due) {
 }
 
 function info(t) {
-  return `<div class="info"><div class="meta">${icon('pin')}${esc(t.area)} · Sarajevo</div><div class="meta">${icon('calendar')}${timeText(t.due)} · ${t.minutes} min</div></div>`
+  return `<div class="info">
+    <div class="meta">${icon('pin')}${esc(t.area)} · Sarajevo</div>
+    <div class="meta">${icon('calendar')}${timeText(t.due)} · ${t.minutes} min</div>
+  </div>`
 }
 
 function stateText(t) {
-  if (t.state === 'Matched') return tr('Dogovoreno', 'Matched')
+  if (t.state === 'Declined') return tr('Odgovor odbijen', 'Reply declined')
+  if (t.state === 'Unavailable') return tr('Autor je odabrao drugu osobu', 'The author chose someone else')
+  if (t.state === 'Matched') return tr('Prihvaćeno', 'Accepted')
   if (t.state === 'Completed') return tr('Završeno', 'Completed')
   if (t.state === 'Expired') return tr('Isteklo', 'Expired')
   if (t.state === 'Canceled') return tr('Otkazano', 'Canceled')
-  if (t.mine) return t.offers.length?tr('Odgovori', 'Replies')+' ('+t.offers.length+')': tr('Čeka se odgovor', 'Awaiting replies')
-  if (t.offered) return tr('Čeka se potvrda', 'Awaiting approval')
+  if (t.mine) {
+    const waiting = t.offers.filter(o => o.status === 'Pending').length
+    if (waiting) return tr('Odgovori na čekanju', 'Pending replies')+' ('+waiting+')'
+    return tr('Čeka se odgovor', 'Awaiting replies')
+  }
+  if (t.offered) return tr('Čeka se odluka autora', 'Waiting for the author')
   return tr('Otvoreno', 'Open')
 }
 
@@ -102,20 +124,40 @@ function respond(t) {return t.give?tr('Zatraži pomoć', 'Request help'): tr('Po
 function nextAction(t) {
   if (t.state === 'Matched') return tr('Otvori razgovor', 'Open chat')
   if (t.state !== 'Open') return tr('Detalji', 'Details')
-  if (t.mine) return t.offers.length?tr('Pregledaj', 'Review'): tr('Moja objava', 'My post')
-  if (t.offered) return tr('Moj odgovor', 'My reply')
+  if (t.mine && !t.offers.length) return tr('Moja objava', 'My post')
+  if (t.mine || t.offered) return tr('Poruke', 'Messages')
   return respond(t)
 }
 
 // Kartica uvijek pokazuje ulogu AUTORA. Dugme opisuje šta posjetilac može uraditi.
 
 function card(t) {
-  const saveText = t.saved?tr('Ukloni iz sačuvanog', 'Remove from saved'): tr('Sačuvaj', 'Save')
-  const saveButton=t.state==='Open'?`<button data-mark="${t.id}" aria-label="${saveText} · ${esc(t.title)}" aria-pressed="${t.saved}" class="heart ${t.saved?'current':''}">${icon('heart',22)}</button>`:''
-  return `<article class="${t.give?'give':'need'}"><div class="spread">${person(t.name,t.give,t.mine?tr(' (ti)',' (you)'):'')}${saveButton}</div>
-  <h3>${esc(t.title)}</h3>${info(t)}
-  ${t.mine||t.offered?`<p class="note" >${stateText(t)}${t.state==='Matched'?` · ${esc(t.mine?t.offers[0].name:t.name)}`:''}</p>`:''}
-  <div class="bottom"><span class="pill">${catName(t.category)}</span><button class="soft" data-open="${t.id}">${nextAction(t)} ${icon('arrow',16)}</button></div></article>`
+  const ownMark = t.mine ? tr(' (ti)', ' (you)') : ''
+  let heart = ''
+  if (t.state === 'Open') {
+    const label = t.saved ? tr('Ukloni iz sačuvanog', 'Remove from saved') : tr('Sačuvaj', 'Save')
+    heart = `<button data-mark="${t.id}" aria-label="${label} · ${esc(t.title)}"
+      aria-pressed="${t.saved}" class="heart ${t.saved?'current':''}">${icon('heart',22)}</button>`
+  }
+  let note = ''
+  if (t.mine || t.offered) {
+    let status = stateText(t)
+    if (t.state === 'Matched') {
+      const partner = t.mine ? t.offers[0].name : t.name
+      status += ' · ' + esc(partner)
+    }
+    note = `<p class="note">${status}</p>`
+  }
+  return `<article class="${t.give?'give':'need'}">
+    <div class="spread">${person(t.name,t.give,ownMark)}${heart}</div>
+    <h3>${esc(t.title)}</h3>
+    ${info(t)}
+    ${note}
+    <div class="bottom">
+      <span class="pill">${catName(t.category)}</span>
+      <button class="soft" data-open="${t.id}">${nextAction(t)} ${icon('arrow',16)}</button>
+    </div>
+  </article>`
 }
 
 // Tako pretraga za "Ilidza" pronalazi i "Ilidža".
@@ -124,6 +166,15 @@ const normalize = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]
 // Kombinujemo filtere i pretragu, zatim za svaku objavu pravimo karticu.
 
 function renderList() {
+  const list = $('#list')
+  $('#heading').hidden = !user
+  if (!user) {
+    list.innerHTML = `<div class="start">
+      <h2>${tr('Kako radi HelpSpot?', 'How does HelpSpot work?')}</h2>
+      ${guideSteps()}<p class="note">${tr('Lokalni demo. Podaci ostaju u ovom pregledniku.', 'Local demo. Data stays in this browser.')}</p>
+    </div>`
+    return
+  }
   const q = normalize($('#search').value.trim())
   const tasks = myTasks().filter(t => {
     if (tab === 'activity' && !t.mine && !t.offered) return false
@@ -131,17 +182,30 @@ function renderList() {
     if (tab === 'saved' && !t.saved) return false
     if (filter === 'give' && !t.give) return false
     if (filter === 'need' && t.give) return false
-    return normalize([t.name, t.title, t.notes, t.area, catName(t.category)].join(' ')).includes(q)
+    const words = [t.name, t.title, t.notes, t.area, catName(t.category)]
+    return normalize(words.join(' ')).includes(q)
   })
   $('#count').textContent = tasks.length
+  if (tasks.length) {
+    list.innerHTML = tasks.map(card).join('')
+    return
+  }
   const filtered = q || filter !== 'all'
-  let hint = tr('Sačuvaj objavu klikom na srce.', 'Tap a heart to save a post.')
-  if (tab === 'activity') hint = tr('Ovdje ćeš vidjeti svoje objave i odgovore.', 'Your posts and replies will appear here.')
-  if (filtered) hint = tr('Nema objava za ove filtere.', 'No posts match your filters.')
-  $('#list').innerHTML=tasks.map(card).join('')||`<div class="empty"><p>${hint}</p><button class="soft" data-clear>${filtered?tr('Ukloni filtere','Clear filters'):tr('Istraži objave','Explore posts')}</button></div>`
+  let hint = tr('Nema otvorenih objava. Odaberi „Trebam pomoć“ ili „Nudim pomoć“ za prvu objavu.', 'No open posts. Choose “I need help” or “I can help” to create one.')
+  if (tab === 'saved') hint = tr('Sačuvaj objavu klikom na srce.', 'Tap a heart to save a post.')
+  if (tab === 'activity') hint = tr('Ovdje ćeš vidjeti svoje objave, poruke i odgovore.', 'Your posts, messages and replies will appear here.')
+  if (filtered) hint = tr('Nema objava za ovu pretragu.', 'No posts match your search.')
+  let action = ''
+  if (filtered || tab !== 'explore') {
+    action = `<button class="soft" data-clear>${filtered?tr('Ukloni filtere','Clear filters'):tr('Istraži objave','Explore posts')}</button>`
+  }
+  list.innerHTML = `<div class="empty"><p>${hint}</p>${action}</div>`
 }
 
-function render() {updateLabels(); renderList()}
+function render() {
+  updateLabels()
+  renderList()
+}
 
 function navigate(next, kind = 'all') {
   tab = next
@@ -149,8 +213,6 @@ function navigate(next, kind = 'all') {
   $('#search').value = ''
   render()
 }
-
-
 
 function showModal(title, body) {
   clearTimeout(timer)
@@ -163,36 +225,33 @@ function showModal(title, body) {
 
 // Upute, obrazac i detalji koriste isti HTML dialog.
 
+function guideSteps() {
+  return `<ol class="steps">
+    <li><b>${tr('Prijavi se', 'Sign in')}</b>
+    ${tr('Napravi račun s imenom, prezimenom, naseljem, e-mailom i lozinkom. Jedan račun služi za obje uloge.', 'Create an account with your name, area, email and password. One account works for both roles.')}</li>
+    <li><b>${tr('Objavi ili se javi', 'Post or reply')}</b>
+    ${tr('Napiši koju pomoć tražiš ili nudiš, gdje i kada. Na tuđu objavu možeš poslati odgovor.', 'Say what help you need or can offer, where and when. You can also reply to someone else’s post.')}</li>
+    <li><b>${tr('Dogovori detalje', 'Discuss the details')}</b>
+    ${tr('U „Moje aktivnosti“ razmijenite poruke. Autor objave prihvata ili odbija odgovor. Osoba koja prima pomoć potvrđuje završetak.', 'Chat in My activity. The author accepts or declines a reply. The person receiving help confirms completion.')}</li>
+  </ol>`
+}
+
 function showGuide() {
   selected = null
-  const sections = [
-    [false, tr('Trebam pomoć', 'I need help'),
-      tr('Bez računa objavi šta ti treba, gdje i kada. Ime možeš izostaviti. Na zelenoj objavi volontera možeš odmah odabrati „Zatraži pomoć“.', 'No account needed. Post what you need, where and when. Your name is optional. You can also choose “Request help” on a green volunteer post.')],
-    [true, tr('Nudim pomoć', 'I can help'),
-      tr('Odaberi „Postani volonter“ ili se prijavi. Na ljubičastoj objavi odaberi „Ponudi pomoć“ ili objavi vlastitu ponudu.', 'Choose “Volunteer sign-up” or sign in. Select “Offer help” on a purple request or post your own offer.')]
-  ]
-  const cards=sections.map(([give,title,body])=>`<div class="box ${give?'give':''}"><b>${title}</b><p>${body}</p><button class="${give?'green':'primary'}" data-browse="${give?'need':'give'}">${give?tr('Pogledaj zahtjeve','Browse requests'):tr('Pronađi volontere','Find volunteers')} ${icon('arrow')}</button></div>`).join('')
-  const steps = [
-    tr('Osoba koja je objavila oglas bira odgovor u „Moje aktivnosti“ i potvrđuje dogovor.', 'The person who posted reviews replies in My activity and accepts a match.'),
-    tr('Dogovorite pristupačno javno mjesto u razgovoru. Ne šaljite novac, lozinke ni kućnu adresu.', 'Use the chat to agree on an accessible public meeting point. Never send money, passwords or a home address.'),
-    tr('Kada se zadatak obavi, osoba koja je primila pomoć bira „Potvrdi završetak“.', 'Once the task is done, the person who received help selects “Confirm completion”.')
-  ]
-  showModal(tr('Kako radi HelpSpot?','How does HelpSpot work?'),cards+`
-  <h3>${tr('Nakon odgovora','After a reply')}</h3>
-  <ol class="steps">${steps.map(s=>`<li>${s}</li>`).join('')}</ol>
-  <details open><summary>${tr('Gdje su moji zahtjevi kao gosta?', 'Where are my guest requests?')}</summary>
-  <p>${tr('U istom pregledniku otvori „Moje aktivnosti“. Ako si prijavljen kao volonter, prvo se odjavi. Svi koji koriste isti profil preglednika mogu vidjeti zahtjeve i poruke gosta.', 'Open My activity in this browser. If signed in as a volunteer, sign out first. Anyone using this browser profile can see guest requests and messages.')}</p></details>
-  <details><summary>${tr('Kako postati volonter?', 'How do I volunteer?')}</summary>
-  <p>${tr('Unesi ime, prezime, naselje, e-mail i probnu lozinku od najmanje 8 znakova. Ponovi lozinku. Ako imaš stari račun bez lozinke, u prijavi odaberi „Postavi prvu lozinku“. Koristi izmišljene podatke.', 'Enter a first name, last name, area, email and a test password of at least 8 characters. Confirm the password. Older accounts can use “Set first password” at sign-in. Use fictional details.')}</p></details>
-  <details><summary>${tr('Mogu li se povezati s drugim uređajem?', 'Can I connect to another device?')}</summary>
-  <p>${tr('Objave i poruke ostaju u ovom pregledniku. Šest probnih objava automatski prihvata odgovore. Ne dogovaraj stvarne susrete. HelpSpot nije za hitne slučajeve.', 'Posts and chats stay in this browser. Six sample posts accept replies automatically. Do not arrange real meetings. HelpSpot is not an emergency service.')}</p></details>`)
+  const explain = tr(
+    'Za probu otvori dvije kartice istog preglednika i u svakoj se prijavi drugim računom. Obje osobe moraju same poslati poruke. Koristi izmišljene podatke.',
+    'For a demo, sign in to two different accounts in two tabs of the same browser. Each person sends their own messages. Use fictional details.'
+  )
+  showModal(tr('Kako radi HelpSpot?', 'How does HelpSpot work?'), guideSteps()+`
+    <h3>${tr('Gdje su moji razgovori?', 'Where are my chats?')}</h3>
+    <p>${tr('Otvori objavu u „Moje aktivnosti“. Svaka osoba koja se javi ima zaseban razgovor s autorom. Nakon odbijanja taj se razgovor zatvara.', 'Open a post in My activity. Each reply starts a separate conversation with the author. Declining a reply closes that conversation.')}</p>
+    <h3>${tr('Lokalni demo', 'Local demo')}</h3>
+    <p>${explain}</p>
+    <p class="note">${tr('Podaci ostaju u ovom pregledniku. Ne šalji kućnu adresu, lozinku ili novac. HelpSpot nije za hitne slučajeve.', 'Data stays in this browser. Never share a home address, password or money. HelpSpot is not for emergencies.')}</p>`)
 }
+
 function authorLabel() {
-  const account = currentAccount()
-  if (account) return '<p class="author">'+tr('Objavljuješ kao ', 'Posting as ')+esc(displayName(account))+'</p>'
-  return `<label>${tr('Ime ili nadimak (nije obavezno)', 'Name or nickname (optional)')}
-    <input name="nickname" maxlength="30" autocomplete="off" placeholder="${guestName()}"></label>
-    <p class="note">${tr('Bez registracije. Zahtjev i poruke može vidjeti svako ko kao gost otvori „Moje aktivnosti“ u ovom pregledniku. Koristi izmišljene podatke.', 'No sign-up needed. Anyone using this browser as a guest can see the request and messages in My activity. Use fictional details.')}</p>`
+  return '<p class="author">'+tr('Objavljuješ kao ', 'Posting as ')+esc(displayName(currentAccount()))+'</p>'
 }
 
 // Isti obrazac služi za zahtjev i ponudu.
@@ -209,7 +268,7 @@ function post(give) {
   <input name="title" required maxlength="65" placeholder="${example}"></label>
   <div class="pair">
   <label>${tr('Kategorija','Category')}<select name="category">${catMenu()}</select></label>
-  <label>${tr('Naselje','Area')}<input name="area" required maxlength="50" value="${esc(currentAccount()?.area || '')}"></label></div>
+  <label>${tr('Naselje','Area')}<input name="area" required maxlength="50" value="${esc(currentAccount().area)}"></label></div>
   <label>${tr('Termin po vremenu u Sarajevu','Date and time in Sarajevo')}
   <input name="when" type="datetime-local" required value="${nextDay()}" min="${localTime(Date.now()+60000)}" max="${localTime(Date.now()+31*24*hour)}"></label>
   <label>${tr('Trajanje','Duration')}<select name="minutes">${[15,20,30,45,60,90].map(n=>opt(n,n+' min')).join('')}</select></label>
@@ -218,78 +277,135 @@ function post(give) {
   <button class="${give?'green':'primary'}">${give?tr('Objavi ponudu','Post offer'):tr('Objavi zahtjev','Post request')}</button></form>`)
 }
 
-function chatMessages(t) {
-  const contact = t.offers[0]
-  return t.messages.map(m=>`<div class="box ${m.mine?'give':''}"><b>${m.mine?tr('Ti','You'):esc(t.mine?contact.name:t.name)}</b><p>${esc(m.body)}</p></div>`).join('')
+function actionButton(action, label, style='outline', offer=0) {
+  return `<button data-action="${action}" data-offer="${offer}" class="${style}">${label}</button>`
+}
+
+function replyForm(t) {
+  const question = t.give ? tr('Opiši šta ti treba', 'What help do you need?') : tr('Kako možeš pomoći?', 'How can you help?')
+  const send = t.give ? tr('Pošalji zahtjev', 'Send request') : tr('Pošalji ponudu', 'Send offer')
+  return `<form data-kind="offer">
+    <h3>${respond(t)}</h3>
+    ${authorLabel()}
+    <label>${question}<textarea id="intro" name="intro" maxlength="220" required></textarea></label>
+    <button class="${t.give?'primary':'green'}">${send}</button>
+  </form>`
+}
+
+// Svaki odgovor ima svoj razgovor. ID odgovora povezuje poruke s pravom osobom.
+
+function conversation(t, reply) {
+  const other = t.mine ? reply.name : t.name
+  const declined = reply.status === 'Declined'
+  const pending = t.state === 'Open' && reply.status === 'Pending'
+  let html = `<section class="thread" id="thread-${reply.id}">
+    <div class="box ${t.give?'':'give'}">
+      ${person(reply.name, !t.give, t.mine ? '' : tr(' (ti)', ' (you)'))}
+      <p>${esc(reply.intro)}</p>
+    </div>`
+  if (declined) {
+    html += `<p><b>${tr('Odgovor odbijen', 'Reply declined')}</b></p>`
+  }
+  if (reply.status === 'Accepted') {
+    html += `<p><b>${tr('Odgovor prihvaćen', 'Reply accepted')}</b></p>`
+  }
+  if (reply.messages.length || pending || t.state === 'Matched') {
+    html += `<h3>${tr('Razgovor', 'Chat')} · ${esc(other)}</h3>
+      <div class="chat" role="log">`
+    for (const m of reply.messages) {
+      const mine = m.user === user
+      const name = mine ? tr('Ti', 'You') : other
+      html += `<p class="${mine?'mine':''}"><b>${esc(name)}</b><br>${esc(m.body)}</p>`
+    }
+    html += '</div>'
+  }
+  if (pending || t.state === 'Matched') {
+    html += `<form data-kind="message">
+      <input type="hidden" name="offer" value="${reply.id}">
+      <label>${tr('Poruka za', 'Message to')} ${esc(other)}
+        <input name="body" id="message-${reply.id}" required maxlength="400" autocomplete="off">
+      </label>
+      <button class="primary">${tr('Pošalji poruku', 'Send message')}</button>
+    </form>`
+  }
+  if (pending && t.mine) {
+    html += `<div class="decision">
+      ${actionButton('accept', tr('Prihvati','Accept'), 'green', reply.id)}
+      ${actionButton('decline', tr('Odbij','Decline'), 'outline', reply.id)}
+    </div>`
+  }
+  if (pending && !t.mine) {
+    html += actionButton('withdraw', tr('Povuci odgovor','Withdraw reply'))
+  }
+  return html + '</section>'
 }
 
 function showTask(id) {
   const t = getTask(id)
-  if (!t) {modal.close(); alertUser(tr('Objava više nije dostupna.', 'Post is no longer available.')); return}
+  if (!t) {
+    modal.close()
+    alertUser(tr('Objava više nije dostupna.', 'Post is no longer available.'))
+    return
+  }
   selected = t.id
-  const button=(action,title,cls='outline',offer=0)=>`<button data-action="${action}" class="${cls}" data-offer="${offer}">${title}</button>`
-  const requester = t.mine ? !t.give: t.give
-  const closed = ['Completed', 'Expired', 'Canceled'].includes(t.state)
-  const ownMark = tr(' (ti)', ' (you)')
-  let body=`<div class="${t.give?'give':''}">${person(t.name,t.give,t.mine?ownMark:'')}
-  <p class="note">${catName(t.category)} · ${stateText(t)}</p>${info(t)}
-  <p>${esc(t.notes)}</p></div>`
-  if (!user && (t.mine || t.offered)) {
-    body += `<p class="note">${tr('Tvoj zahtjev je u „Moje aktivnosti“. Otvori ga kao gost u istom pregledniku.', 'Find this request in My activity as a guest in this browser.')}</p>`
-  }
-  if(t.demo)body+=`<p class="note">${tr('Probna objava · Automatska potvrda, bez stvarnog susreta.','Sample post · Automatic acceptance, no real meeting.')}</p>`
-  // Autor bira odgovor. Drugi profil može poslati ili povući svoj odgovor.
-  if (t.state === 'Open') {
-    if (t.mine) {
-      body+=`<h3>${t.give?tr('Ko traži tvoju pomoć?','Who needs your help?'):tr('Ko nudi pomoć?','Who can help?')}</h3>`
-      if(!t.offers.length)body+=`<p>${tr('Još nema odgovora. Ovdje ćeš vidjeti ko se javio na objavu.','No replies yet. Replies to your post will appear here.')}</p>`
-      for(const o of t.offers)body+=`<div class="box ${t.give?'':'give'}">${person(o.name,!t.give)}
-        <p>${esc(o.intro)}</p>${button('accept',t.give?tr('Prihvati zahtjev','Accept request'):tr('Prihvati ponudu','Accept offer'),'primary',o.id)}</div>`
-    }else if (t.offered) {
-      body+=`<div class="box ${t.give?'':'give'}">${person(t.offers[0].name,!t.give,ownMark)}
-        <p>${esc(t.offers[0].intro)}</p>
-        <p>${tr('Čeka se potvrda autora objave.','Waiting for the author to accept.')}</p></div>
-        ${button('withdraw',tr('Povuci odgovor','Withdraw reply'))}`
-    }else if (!t.give && !user) {
-      body += `<p class="note">${tr('Za ponudu pomoći prijavi se ili kreiraj račun volontera.', 'Sign in or create a volunteer account to offer help.')}</p>`
-      body += button('join',respond(t),'green')
-    }else{
-      body+=`<form data-kind="offer"><h3>${respond(t)}</h3>${authorLabel()}
-      <label>${t.give?tr('Opiši šta ti treba','Describe the help you need'):tr('Kako možeš pomoći?','How can you help?')}
-        <textarea name="intro" maxlength="220" required placeholder="${t.give?tr('Npr. treba mi pomoć s dvije kutije.','For example, I need help with two boxes.'):tr('Npr. slobodan sam u tom terminu.','For example, I am free at that time.')}"></textarea></label>
-        <button class="${t.give?'primary':'green'}">${t.give?tr('Pošalji zahtjev','Send request'):tr('Pošalji ponudu','Send offer')}</button></form>`
+  const ownMark = t.mine ? tr(' (ti)', ' (you)') : ''
+  let body = `<div class="${t.give?'give':''}">
+    ${person(t.name,t.give,ownMark)}
+    <p class="note">${catName(t.category)} · ${stateText(t)}</p>
+    ${info(t)}
+    <p>${esc(t.notes)}</p>
+  </div>`
+
+  if (t.state === 'Open' && !t.mine && !t.offered) body += replyForm(t)
+  if (t.state === 'Open' && t.mine) {
+    body += `<h3>${t.give?tr('Ko traži tvoju pomoć?','Who needs your help?'):tr('Ko nudi pomoć?','Who can help?')}</h3>`
+    if (!t.offers.length) {
+      body += `<p>${tr('Još nema odgovora. Ovdje ćeš vidjeti ko se javio.', 'No replies yet. Replies will appear here.')}</p>`
+    } else {
+      body += `<p class="note">${tr('Možeš poslati poruku prije odluke. Prihvati samo jednu osobu.', 'You can chat before deciding. Choose one person to accept.')}</p>`
     }
   }
-  // Nakon prihvatanja ostaje samo jedan odgovor.
-  if (t.state === 'Matched' || t.state === 'Completed') {
-    const contact = t.offers[0]
-    body+=`<div class="box ${t.give?'':'give'}">${person(contact.name,!t.give,t.mine?'':ownMark)}<p>${esc(contact.intro)}</p></div>`
-    if (t.state === 'Matched') {
-      body+=`<h3>${tr('Razgovor','Chat')} · ${esc(t.mine?contact.name:t.name)}</h3>
-      <p class="note">${tr('Dogovorite pristupačno javno mjesto. Koristite samo probne podatke.','Agree on an accessible public meeting point. Use fictional details only.')}</p>
-      <div id="chat" role="log">${chatMessages(t)}</div>
-      <form data-kind="message"><input type="hidden" name="match" value="${contact.id}"><label>${tr('Poruka','Message')}<input name="body" maxlength="400" required autocomplete="off"></label>
-      <button class="primary">${tr('Pošalji poruku','Send message')}</button></form>`
-      if (requester || t.demo) body += button('finish', tr('Potvrdi završetak', 'Confirm completion'))
-      else body+=`<p class="note">${tr('Osoba koja prima pomoć potvrđuje završetak zadatka.','The person receiving help confirms completion.')}</p>`
-      if (!t.mine) body += button('leave', tr('Odustani od dogovora', 'Leave match'))
+  for (const reply of t.offers) body += conversation(t, reply)
+  if (t.state === 'Matched') {
+    const requester = t.mine ? !t.give : t.give
+    if (requester) {
+      body += actionButton('finish',tr('Potvrdi završetak','Confirm completion'),'green')
+    } else {
+      body += `<p class="note">${tr('Osoba koja prima pomoć potvrđuje završetak.', 'The person receiving help confirms completion.')}</p>`
     }
+    if (!t.mine) body += actionButton('leave', tr('Odustani od dogovora', 'Leave match'))
   }
-  if (!closed && t.mine) body += button('cancel', tr('Otkaži objavu', 'Cancel post'))
-  showModal(esc(t.title), body)
-  const log = $('#chat')
-  if (log) log.scrollTop = log.scrollHeight
+  if (t.mine && ['Open','Matched','Expired'].includes(t.state)) {
+    body += actionButton('cancel',tr('Otkaži objavu','Cancel post'))
+  }
+  showModal(esc(t.title),body)
+  for (const log of document.querySelectorAll('.chat')) log.scrollTop = log.scrollHeight
 }
 
+// Osvježi razgovor bez gubitka teksta koji korisnik još piše.
 
+function refreshTask(sentTo) {
+  const inputs = document.querySelectorAll('#intro, [name=body]')
+  const focused = document.activeElement.id
+  const scroll = modal.scrollTop
+  showTask(selected)
+  for (const old of inputs) {
+    const field = $('#'+old.id)
+    if (field && old.id !== 'message-'+sentTo) field.value = old.value
+  }
+  modal.scrollTop = scroll
+  if (sentTo) $('#message-'+sentTo)?.focus()
+  else if (focused) document.getElementById(focused)?.focus({preventScroll:true})
+}
 
 // Promijeni podatke, osvježi prikaz i sačuvaj u pregledniku.
 
 function act(d) {
-  try{
-    const id = change(board, actorId(), d)
+  try {
+    const id = change(d)
     const msg = {
       create: tr('Objava je dodana.', 'Post created.'), offer: tr('Odgovor je poslan.', 'Reply sent.'),
+      decline: tr('Odgovor je odbijen.', 'Reply declined.'),
       withdraw: tr('Odgovor je povučen.', 'Reply withdrawn.'), accept: tr('Dogovor potvrđen.', 'Match confirmed.'),
       message: tr('Poruka je poslana.', 'Message sent.'), cancel: tr('Objava otkazana.', 'Post canceled.'),
       leave: tr('Dogovor je prekinut.', 'Match ended.'), finish: tr('Zadatak je završen. Hvala!', 'Task completed. Thank you!'),
@@ -298,17 +414,20 @@ function act(d) {
     if (['save', 'unsave'].includes(d.action)) {
       renderList()
       document.querySelector('[data-mark="'+id+'"]')?.focus({preventScroll: true})
-    }else if (['create', 'offer', 'accept', 'message'].includes(d.action)) {
-      if (d.action === 'create')navigate('activity')
-      else render()
+    } else if (['create', 'offer'].includes(d.action)) {
+      navigate('activity')
       showTask(id)
-      if (d.action === 'message')$('[name=body]')?.focus()
-    }else{
+    } else if (['message', 'accept', 'decline'].includes(d.action)) {
+      renderList()
+      refreshTask(d.action === 'message' ? d.offer : null)
+    } else {
       modal.close()
       navigate('activity')
     }
     save(msg[d.action])
-  }catch(err) {alertUser(err.message)}
+  } catch (error) {
+    alertUser(error.message)
+  }
 }
 
 // Jedan listener obrađuje i dugmad koja su nastala poslije učitavanja stranice.
@@ -316,7 +435,11 @@ document.addEventListener('click', event => {
   const b = event.target.closest('button')
   if (!b) return
   const d = b.dataset
-  if (b.id === 'close') {pending = null; modal.close(); return}
+  if (b.id === 'close') {
+    pending = null
+    modal.close()
+    return
+  }
   if (d.account) {
     if (d.account === 'logout') logout()
     else if (d.account === 'delete') deleteAccount()
@@ -330,19 +453,13 @@ document.addEventListener('click', event => {
     return
   }
   if (d.nav) {
-    if (d.nav === 'guide')showGuide()
-    else navigate(d.nav)
+    if (d.nav === 'guide') showGuide()
+    else if (d.nav === 'explore') navigate('explore')
+    else requireAccount(() => navigate(d.nav))
     return
   }
   if (d.post) {
-    if (d.post === 'give') requireVolunteer(() => post(true))
-    else post(false)
-    return
-  }
-  if (d.browse) {
-    modal.close()
-    navigate('explore', d.browse)
-    $('#heading').scrollIntoView({block: 'start'})
+    requireAccount(() => post(d.post === 'give'))
     return
   }
   if (d.type) {
@@ -356,19 +473,18 @@ document.addEventListener('click', event => {
     if (t) act({id: t.id, action: t.saved?'unsave': 'save'})
     return
   }
-  if (d.open) {showTask(Number(d.open)); return}
+  if (d.open) {
+    showTask(Number(d.open))
+    return
+  }
   if ('clear' in d) {
     const filtered = $('#search').value || filter !== 'all'
     navigate(filtered ? tab: 'explore')
     return
   }
-  if (d.action === 'join') {
-    const id = selected
-    requireVolunteer(() => showTask(id))
-    return
-  }
   if (d.action) {
-    if (['accept', 'finish', 'leave', 'cancel', 'withdraw'].includes(d.action) && !confirm(b.textContent.trim()+'?')) return
+    const ask = ['accept', 'decline', 'finish', 'leave', 'cancel', 'withdraw']
+    if (ask.includes(d.action) && !confirm(b.textContent.trim()+'?')) return
     act({action: d.action, id: selected, offer: Number(d.offer)})
   }
 })
@@ -376,7 +492,8 @@ document.addEventListener('click', event => {
 // Bez osvježavanja stranice pročitaj polja obrasca i odredi radnju.
 modal.onsubmit = async e => {
   e.preventDefault()
-  const form = e.target, data = Object.fromEntries(new FormData(form))
+  const form = e.target
+  const data = Object.fromEntries(new FormData(form))
   if (['login', 'register', 'setup', 'profile'].includes(form.dataset.kind)) {
     const button = form.querySelector('button')
     if (button.disabled) return
@@ -387,8 +504,11 @@ modal.onsubmit = async e => {
     return
   }
   if (data.minutes) data.minutes = Number(data.minutes)
-  if (data.match) data.match = Number(data.match)
-  act({...data, action: form.dataset.kind, give: form.dataset.give === 'true', id: selected})
+  if (data.offer) data.offer = Number(data.offer)
+  data.action = form.dataset.kind
+  data.give = form.dataset.give === 'true'
+  data.id = selected
+  act(data)
 }
 
 // Početno učitavanje i pretraga.
@@ -402,27 +522,20 @@ modal.onclose = () => {
   $('#content').textContent = ''
 }
 
-// Svaka kartica ima svoj prijavljeni račun, ali dijele iste objave.
+// Kartice istog preglednika dijele objave, ali svaka pamti svoj račun.
 window.addEventListener('storage', event => {
-  if (event.key !== key) return
+  if (event.key !== key && event.key !== null) return
   board = loadBoard()
-  if (user && !currentAccount()) { logout(); return }
-  render()
-  if (!modal.open || !selected) return
-  const task = getTask(selected)
-  const chat = $('#chat')
-  if (chat && task?.state === 'Matched') {
-    chat.innerHTML = chatMessages(task)
-    chat.scrollTop = chat.scrollHeight
-  } else if (!$('#content textarea') || !task || task.state !== 'Open') {
-    showTask(selected)
+  if (user && !currentAccount()) {
+    logout()
+    return
   }
+  render()
+  if (modal.open && selected) refreshTask()
 })
-refreshSamples()
+
 render()
-save()
 setInterval(() => {
   if (modal.open || document.hidden || document.activeElement.closest('#list')) return
-  refreshSamples()
   renderList()
 }, 60000)

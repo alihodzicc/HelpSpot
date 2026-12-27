@@ -2,11 +2,17 @@
 const $ = selector => document.querySelector(selector)
 
 // Tekst korisnika prikazujemo kao tekst, čak i ako sadrži HTML oznake.
-const esc = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;')
-const areas = ['Centar', 'Stari Grad', 'Novo Sarajevo', 'Novi Grad', 'Ilidža']
+function esc(value) {
+  return String(value)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;')
+}
 const categories = ['Groceries', 'Carrying', 'Errands', 'Other']
 const hour = 3600000
-const key = 'helpspot.accounts.1'
+const key = 'helpspot.accounts.2'
 let lang = 'bs'
 
 // Prvi argument je bosanski, drugi engleski. Korisničke poruke ne prevodimo.
@@ -23,19 +29,6 @@ function catName(category) {
 }
 const role = gives => gives?tr('Nudi pomoć', 'Offers help'): tr('Traži pomoć', 'Needs help')
 
-// Svaki primjer sadrži ime, vrstu objave, kategoriju, naselje, trajanje, naslov i opis.
-
-// true znači da autor nudi pomoć. false znači da autor traži pomoć.
-const samples = [
-  ['Lejla', false, 0, 0, 30, ['Preuzimanje namirnica', 'Grocery pickup'], ['Koristim hodalicu. Može li neko preuzeti dvije već plaćene kese i donijeti ih do rampe na ulazu u market?', 'I use a walker. Could someone collect two prepaid bags and bring them to the ramp at the market entrance?']],
-  ['Amir', true, 1, 2, 30, ['Mogu ponijeti kutije', 'I can carry boxes'], ['Mogu pomoći s dvije manje kutije do 5 kg. Slobodan sam pola sata u blizini muzeja.', 'I can carry two small boxes up to 5 kg each. I have half an hour near the museum.']],
-  ['Sara', false, 2, 1, 20, ['Povrat knjiga u biblioteku', 'Return library books'], ['Trebam pomoć da vratim tri knjige. Mogu doći do klupe ispred parka.', 'I need help returning three books. I can meet at the bench outside the park.']],
-  ['Dino', true, 2, 3, 45, ['Mogu preuzeti paket', 'I can pick up a parcel'], ['Mogu preuzeti već plaćen paket iz prodavnice i donijeti ga do pristupačnog ulaza.', 'I can collect a prepaid parcel from a store and bring it to a step-free entrance.']],
-  ['Ema', false, 1, 4, 15, ['Pomoć s koferom', 'Help with a suitcase'], ['Treba mi pomoć da prenesem mali kofer od stanice do taksi stajališta.', 'I need a hand carrying a small suitcase from the bus stop to the taxi stand.']],
-  ['Hana', true, 0, 0, 60, ['Pomoć na pijaci', 'Help at the market'], ['Mogu pomoći pri odabiru voća i ponijeti kese do stanice.', 'I can help choose fruit and carry your shopping to the bus stop.']]
-]
-const localized = v => Array.isArray(v)?v[lang === 'bs'?0: 1]: v
-
 function localTime(ms) {
   return new Date(ms).toLocaleString('sv-SE', {timeZone: 'Europe/Sarajevo'}).slice(0, 16).replace(' ', 'T')
 }
@@ -50,28 +43,37 @@ function nextDay() {
   return localTime(Date.now()+86400000).slice(0, 10)+'T15:00'
 }
 
-function sampleTime(i) {
-  return toTimestamp(localTime(Date.now()+(i<3?24: 48)*hour).slice(0, 10)+'T'+[10, 12, 15, 9, 11, 14][i].toString().padStart(2, '0')+':00')
-}
-
-function fresh() {
-  const tasks = samples.map(([name, give, cat, area, minutes, title, notes], i) => ({
-    id: i+1, owner: 'sample', name, give, title, notes, category: categories[cat], area: areas[area],
-    minutes, due: sampleTime(i), state: 'Open', offers: [], messages: [], saved: []
-  }))
-  return {tasks, accounts: [], next: 7}
-}
-
+// Ranija verzija imala je i izmišljene objave i anonimne goste.
+// Prenosimo samo podatke vezane za račune. Stara kopija ostaje netaknuta.
 function loadBoard() {
   try {
-    const saved = JSON.parse(localStorage.getItem(key))
-    if (saved?.accounts && saved.tasks) return saved
+    const saved = localStorage.getItem(key)
+    if (saved) return JSON.parse(saved)
+
+    const old = JSON.parse(localStorage.getItem('helpspot.accounts.1'))
+    if (old) {
+      const hasAccount = id => old.accounts.some(a => a.id === id)
+      old.tasks = old.tasks.filter(task => hasAccount(task.owner))
+      for (const task of old.tasks) {
+        task.saved = task.saved.filter(hasAccount)
+        task.offers = task.offers.filter(reply => hasAccount(reply.user))
+        const chosen = task.state === 'Matched' || task.state === 'Completed'
+        if (chosen && !task.offers.length) task.state = 'Canceled'
+        for (const reply of task.offers) {
+          reply.status = chosen ? 'Accepted' : 'Pending'
+          reply.messages = chosen ? task.messages : []
+        }
+        delete task.messages
+      }
+      return old
+    }
   } catch {}
-  return fresh()
+  return {tasks: [], accounts: [], next: 1}
 }
+
 let board = loadBoard()
-// Stare prijave bez lozinke ne vrijede u novoj verziji.
-const sessionKey = key + '.volunteer'
+const sessionKey = key + '.user'
+
 function activeId() {
   try {
     const id = Number(sessionStorage.getItem(sessionKey))
@@ -79,11 +81,8 @@ function activeId() {
   } catch {}
   return null
 }
-let user = activeId()
 
-// Jedan gost po lokalnoj ploči. Ne upisujemo ga u listu računa.
-const actorId = () => user ?? 'guest'
-const guestName = () => tr('Gost', 'Guest')
+let user = activeId()
 try {
   if (localStorage.getItem('helpspot.lang') === 'en') lang = 'en'
 } catch {}
@@ -100,115 +99,138 @@ function persist() {
   }
 }
 
-function refreshSamples() {
-  for (const t of board.tasks)if (t.owner === 'sample' && t.state === 'Open' && t.due<=Date.now())t.due = sampleTime(t.id-1)
-}
-
+// Svako pravilo ima istu provjeru. Ako uslov nije ispunjen, prekini radnju.
 function guard(ok, msg = tr('Ova radnja više nije dostupna.', 'This action is no longer available.')) {
   if (!ok) throw Error(msg)
 }
 
-// Jedino ova funkcija mijenja objave. Svaka radnja ima svoje uslove.
+function field(value, max) {
+  guard(typeof value === 'string' && value.trim() && value.length <= max,
+    tr('Provjeri sva obavezna polja.', 'Check all required fields.'))
+  return value.trim()
+}
 
-function change(data, person, input) {
-  const author = data.accounts.find(account => account.id === person)
-  guard(author?.passwordHash || person === 'guest')
-  const volunteerOnly = tr('Za volontiranje se prijavi ili kreiraj račun.', 'Sign in or create an account to volunteer.')
-  const name = author ? displayName(author) : (input.nickname || '').trim().slice(0, 30)
+// Obje uloge koriste isti obrazac. give je true kada autor nudi pomoć.
+function createTask(input, account) {
+  const due = toTimestamp(field(input.when, 16))
   const now = Date.now()
-  const field = (k, max) => {
-    const v = input[k]
-    guard(typeof v === 'string' && v.trim() && v.length<=max, tr('Provjeri sva obavezna polja.', 'Check all required fields.'))
-    return v.trim()
+  guard(due > now && due <= now + 31*24*hour,
+    tr('Odaberi budući termin unutar 31 dana po vremenu u Sarajevu.', 'Choose a future Sarajevo time within 31 days.'))
+  guard(categories.includes(input.category))
+  guard([15, 20, 30, 45, 60, 90].includes(input.minutes))
+
+  const task = {
+    id: board.next,
+    owner: account.id,
+    name: displayName(account),
+    give: input.give === true,
+    title: field(input.title, 65),
+    area: field(input.area, 50),
+    notes: field(input.notes, 400),
+    category: input.category,
+    minutes: input.minutes,
+    due,
+    state: 'Open',
+    offers: [],
+    saved: []
   }
-  // Nova objava još nema odgovora ni poruka.
-  if (input.action === 'create') {
-    if (input.give) guard(author, volunteerOnly)
-    const due = toTimestamp(field('when', 16))
-    guard(due>now && due<=now+31*24*hour, tr('Odaberi budući termin unutar 31 dana po vremenu u Sarajevu.', 'Choose a future Sarajevo time within 31 days.'))
-    guard(categories.includes(input.category) && [15, 20, 30, 45, 60, 90].includes(input.minutes))
-    const title = field('title', 65), notes = field('notes', 400)
-    const entry = {id: data.next++, owner: person, give: input.give === true, name, title, notes, category: input.category, area: field('area', 50),
-      minutes: input.minutes, due, state: 'Open', offers: [], messages: [], saved: []}
-    data.tasks.unshift(entry)
-    return entry.id
-  }
-  const task = data.tasks.find(x => x.id === input.id)
+  board.next++
+  board.tasks.unshift(task)
+  return task.id
+}
+
+// Odgovor ima vlastiti status i svoj razgovor. Autor objave donosi odluku.
+function change(input) {
+  const account = currentAccount()
+  guard(account?.passwordHash, tr('Prvo se prijavi.', 'Please sign in first.'))
+  if (input.action === 'create') return createTask(input, account)
+
+  const task = board.tasks.find(t => t.id === input.id)
   guard(task)
-  const mine = task.owner === person, open = task.state === 'Open' && task.due>now
-  const reply = task.offers.find(o => o.user === person)
-  const matched = task.state === 'Matched' && (mine || reply)
-  // Kada autor nudi pomoć, osoba koja odgovara je primalac pomoći.
-  const requester = mine ? !task.give: task.give
+  const mine = task.owner === user
+  const open = task.state === 'Open' && task.due > Date.now()
+  const myReply = task.offers.find(o => o.user === user)
+  const reply = task.offers.find(o => o.id === input.offer)
+  const matched = task.state === 'Matched'
+
   switch (input.action) {
-  case 'save':
-    guard(open)
-    if (!task.saved.includes(person)) task.saved.push(person)
-    break
-  case 'unsave': task.saved = task.saved.filter(x => x !== person); break
-  case 'offer': {
-    // Odgovor na zahtjev je ponuda pomoći, pa mora doći od volontera.
-    if (!task.give) guard(author, volunteerOnly)
-    guard(open && !mine && !reply)
-    const intro = field('intro', 220)
-    task.offers.push({id: data.next++, user: person, name, intro})
-    if (task.owner === 'sample') {
+    case 'save':
+      guard(open)
+      if (!task.saved.includes(user)) task.saved.push(user)
+      break
+    case 'unsave':
+      task.saved = task.saved.filter(id => id !== user)
+      break
+    case 'offer':
+      guard(open && !mine && !myReply)
+      task.offers.push({
+        id: board.next, user, name: displayName(account),
+        intro: field(input.intro, 220), status: 'Pending', messages: []
+      })
+      board.next++
+      break
+    case 'message':
+      // Pisati mogu samo autor i osoba koja je poslala taj odgovor.
+      guard(reply && (mine || reply.user === user))
+      if (open) guard(reply.status === 'Pending')
+      else guard(matched && reply.status === 'Accepted')
+      reply.messages.push({user, body: field(input.body, 400)})
+      break
+    case 'accept':
+      guard(mine && open && reply?.status === 'Pending')
+      reply.status = 'Accepted'
       task.state = 'Matched'
-      task.messages.push({user: 'sample', body: ['Dogovoreno! Možemo li se naći kod pristupačnog ulaza?', 'Agreed! Can we meet at the step-free entrance?']})
-    }
-    break
-  }
-  case 'withdraw':
-    guard(task.state === 'Open' && reply)
-    task.offers = task.offers.filter(o => o.user !== person)
-    break
-  case 'accept': {
-    const selected = task.offers.find(o => o.id === input.offer)
-    guard(mine && open && selected)
-    task.offers = [selected]
-    task.state = 'Matched'
-    break
-  }
-  case 'message':
-    guard(matched && input.match === task.offers[0].id)
-    task.messages.push({user: person, body: field('body', 400)})
-    if (task.owner === 'sample') task.messages.push({user: 'sample', body: ['Hvala na poruci. Ovo je probni razgovor.', 'Thanks for your message. This is a simulated chat.']})
-    break
-  case 'finish':
-    guard(matched && (requester || task.owner === 'sample'))
-    task.state = 'Completed'
-    task.messages = []
-    break
-  case 'leave':
-    guard(matched && !mine)
-    task.state = 'Open'
-    task.offers = []
-    task.messages = []
-    break
-  case 'cancel':
-    guard(mine && ['Open', 'Matched'].includes(task.state))
-    task.state = 'Canceled'
-    task.messages = []
-    task.offers = []
-    break
-  default: guard(false)
+      break
+    case 'decline':
+      guard(mine && open && reply?.status === 'Pending')
+      reply.status = 'Declined'
+      break
+    case 'withdraw':
+      guard(open && myReply?.status === 'Pending')
+      task.offers = task.offers.filter(o => o.user !== user)
+      break
+    case 'leave':
+      guard(matched && myReply?.status === 'Accepted')
+      task.offers = task.offers.filter(o => o.user !== user)
+      task.state = 'Open'
+      break
+    case 'finish':
+      // Kad autor nudi pomoć, završetak potvrđuje osoba čiji je zahtjev prihvaćen.
+      guard(matched)
+      if (task.give) guard(myReply?.status === 'Accepted')
+      else guard(mine)
+      task.state = 'Completed'
+      break
+    case 'cancel':
+      guard(mine && (task.state === 'Open' || matched))
+      task.state = 'Canceled'
+      break
+    default:
+      guard(false)
   }
   return task.id
 }
 
-// Prikaži otvorene objave i historiju trenutnog profila.
-
-function visible(data, person) {
+// Za prikaz odaberi samo razgovore u kojima učestvuje prijavljena osoba.
+function myTasks() {
+  if (!currentAccount()) return []
   const list = []
-  for (const task of data.tasks) {
-    const mine = task.owner === person, offered = task.offers.some(o => o.user === person)
-    const state = task.state === 'Open' && task.due<=Date.now()?'Expired': task.state
-    if (!mine && !offered && state !== 'Open') continue
-    const {id, name, category, area, due, minutes, give} = task
-    list.push({id, name: name || guestName(), category, area, due, minutes, give, mine, offered, state,
-      title: localized(task.title), notes: localized(task.notes), demo: task.owner === 'sample', saved: task.saved.includes(person),
-      offers: task.offers.filter(o => mine || o.user === person).map(({id, name, intro}) => ({id, name: name || guestName(), intro})),
-      messages: state === 'Matched'?task.messages.map(m => ({mine: m.user === person, body: localized(m.body)})): []})
+  for (const task of board.tasks) {
+    const mine = task.owner === user
+    const myReply = task.offers.find(o => o.user === user)
+    let state = task.state
+    if (state === 'Open' && task.due <= Date.now()) state = 'Expired'
+    if (!mine && !myReply && state !== 'Open') continue
+
+    let offers = task.offers.filter(o => mine || o.user === user)
+    if (mine && (state === 'Matched' || state === 'Completed')) {
+      offers = offers.filter(o => o.status === 'Accepted')
+    }
+    if (myReply?.status === 'Declined') state = 'Declined'
+    if (myReply?.status === 'Pending' && ['Matched', 'Completed'].includes(state)) {
+      state = 'Unavailable'
+    }
+    list.push({...task, state, mine, offered: Boolean(myReply), offers, saved: task.saved.includes(user)})
   }
   return list
 }

@@ -21,8 +21,8 @@ function accountNote(page) {
     'Only for older accounts without a password in this browser. Enter the original email and a new test password.'
   )
   if (page === 'login') return tr(
-    'Prijavi se e-mailom i lozinkom iz ovog preglednika. Kao gost možeš tražiti pomoć bez prijave.',
-    'Sign in with the email and password you used in this browser. Guests can request help without signing in.'
+    'Prijavi se e-mailom i lozinkom računa iz ovog preglednika. Isti račun koristiš za obje uloge.',
+    'Use the email and password you registered in this browser. One account works for both roles.'
   )
   return tr(
     'Lokalni demo. Koristi izmišljene podatke i jedinstvenu probnu lozinku. Račun ostaje u ovom pregledniku.',
@@ -30,9 +30,9 @@ function accountNote(page) {
   )
 }
 
-// Po prijavi nastavljamo od dugmeta na koje je gost kliknuo.
+// Nakon prijave nastavi radnju koju je korisnik odabrao.
 let pending = null
-function requireVolunteer(next) {
+function requireAccount(next) {
   if (currentAccount()) {
     next()
   } else {
@@ -108,7 +108,8 @@ async function submitAccount(page, fields, form) {
   modal.close()
   navigate('explore')
   if (next) next()
-  else alertUser(page === 'profile' ? tr('Izmjene su sačuvane.', 'Changes saved.') : tr('Dobro došli, ', 'Welcome, ')+currentAccount().first+'!')
+  else if (editing) alertUser(tr('Izmjene su sačuvane.', 'Changes saved.'))
+  else alertUser(tr('Dobro došli, ', 'Welcome, ') + currentAccount().first + '!')
 }
 
 function logout() {
@@ -119,7 +120,7 @@ function logout() {
   $('#content').textContent = ''
   $('#status').textContent = ''
   navigate('explore')
-  save(tr('Odjavljen je račun volontera. Sada si gost.', 'Signed out. You are now a guest.'))
+  save(tr('Odjava uspješna.', 'Signed out.'))
 }
 
 // Brisanje jednog računa ne briše objave drugih ljudi.
@@ -129,12 +130,11 @@ function deleteAccount() {
   board.tasks = board.tasks.filter(t => t.owner !== user)
   for (const task of board.tasks) {
     task.saved = task.saved.filter(id => id !== user)
-    if (task.offers.some(o => o.user === user)) {
-      task.offers = task.offers.filter(o => o.user !== user)
-      task.messages = []
-      if (task.state === 'Matched') task.state = 'Open'
-      if (task.state === 'Completed') task.state = 'Canceled'
+    const reply = task.offers.find(o => o.user === user)
+    if (reply?.status === 'Accepted') {
+      task.state = task.state === 'Matched' ? 'Open' : 'Canceled'
     }
+    task.offers = task.offers.filter(o => o.user !== user)
   }
   logout()
 }
@@ -145,10 +145,10 @@ function displayName(profile) {
 }
 function profileBar() {
   if (!user) return `
-    <span class="note">${tr('Lokalni demo · Račun je potreban samo volonterima.','Local demo · Only volunteers need an account.')}</span>
+    <span class="note">${tr('Za traženje i pružanje pomoći potreban je račun.','Sign in to request or offer help.')}</span>
     <div class="row">
-      <button data-account="login" class="outline">${tr('Prijava volontera','Volunteer sign-in')}</button>
-      <button data-account="register" class="primary">${tr('Postani volonter','Volunteer sign-up')}</button>
+      <button data-account="login" class="outline">${tr('Prijava','Sign in')}</button>
+      <button data-account="register" class="primary">${tr('Kreiraj račun','Create account')}</button>
     </div>`
   const person = currentAccount()
   return `<div class="identity">
@@ -169,8 +169,8 @@ function accountDialog(page) {
   const newPassword = register || setup
   const profile = currentAccount() || {}
   const titles = {
-    register: tr('Kreiraj račun volontera','Create a volunteer account'),
-    login: tr('Prijava volontera','Volunteer sign-in'),
+    register: tr('Kreiraj račun','Create account'),
+    login: tr('Prijava','Sign in'),
     setup: tr('Postavi prvu lozinku','Set first password'),
     profile: tr('Moj račun','My account')
   }

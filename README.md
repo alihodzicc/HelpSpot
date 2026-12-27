@@ -1,51 +1,54 @@
 # HelpSpot Sarajevo
 
-[Otvori HelpSpot / Open HelpSpot](https://alihodzicc.github.io/HelpSpot/)
+[Otvori aplikaciju / Open HelpSpot](https://alihodzicc.github.io/HelpSpot/)
 
-HelpSpot povezuje osobe smanjene pokretljivosti s volonterima u Sarajevu. Korisnik može tražiti ili ponuditi besplatnu pomoć za kupovinu, nošenje stvari i druge svakodnevne obaveze.
+HelpSpot je dvojezični prototip za organizovanje besplatne pomoći osobama smanjene pokretljivosti. Osoba koja traži pomoć može opisati zadatak i dogovoriti pristupačno mjesto susreta s volonterom.
 
-## Kako isprobati aplikaciju
+**Obje osobe trebaju račun.** Svaki korisnik može tražiti pomoć ili je ponuditi. Uloga zavisi od konkretne objave. Sve objave, odgovore i poruke pišu korisnici. Autor objave bira hoće li prihvatiti ili odbiti odgovor.
 
-Račun je potreban samo za volontiranje. Za demonstraciju koristi izmišljene podatke u dvije kartice istog preglednika.
+## Demonstracija
 
-1. U prvoj kartici odaberi **Trebam pomoć**. Ime ili nadimak možeš izostaviti. Unesi zahtjev za preuzimanje namirnica, naselje, termin i ostale detalje. Klikni **Objavi zahtjev**.
-2. U drugoj kartici odaberi **Postani volonter**. Unesi, na primjer, Sam Marić, Centar i `sam@example.com`. Odaberi jedinstvenu probnu lozinku od najmanje 8 znakova i ponovi je. Otvori zahtjev iz prve kartice, napiši kako možeš pomoći i klikni **Pošalji ponudu**.
-3. U prvoj kartici kao gost otvori **Moje aktivnosti** i prihvati ponudu. Pošalji volonteru poruku i odgovori iz druge kartice.
-4. Kada je zadatak obavljen, gost bira **Potvrdi završetak**.
+Otvori link u **dvije obične kartice istog profila preglednika**. Koristi izmišljene podatke, dvije različite e-mail adrese i posebne probne lozinke od najmanje osam znakova. Pri prvom pokretanju nema objava.
 
-Ako koristiš samo jednu karticu, odjavi se s računa volontera da se vratiš na aktivnosti gosta. Svi gosti u istom profilu preglednika dijele zahtjeve, poruke i sačuvane objave.
+1. U prvoj kartici kreiraj prvi račun. Odaberi **Trebam pomoć**. Objavi zahtjev za nošenje namirnica u Centru s budućim terminom.
+2. U drugoj kartici kreiraj drugi račun. Pronađi objavu, odaberi **Ponudi pomoć** i pošalji odgovor. Odgovor čeka odluku autora.
+3. U **Moje aktivnosti** otvori objavu i razmijeni poruke između kartica. Za svaki odgovor postoji poseban razgovor.
+4. Autor bira **Prihvati** ili **Odbij**. Prihvatanjem se bira jedna osoba. Nakon odbijanja taj se razgovor zatvara, a oglas ostaje otvoren za druge.
+5. Nakon prihvatanja obje osobe mogu nastaviti dopisivanje. Osoba koja prima pomoć bira **Potvrdi završetak**.
 
-Za ponovnu prijavu odaberi **Prijava volontera** i unesi e-mail i lozinku. Ako je račun ranije napravljen bez lozinke, u istom pregledniku odaberi **Prijava volontera → Postavi prvu lozinku**. Unesi raniji e-mail i dvaput upiši novu probnu lozinku. Ova opcija je dostupna samo za račune koji još nemaju lozinku. Ranije objave ostaju povezane s računom.
+Probaj i obrnut redoslijed. Volonter može prvo objaviti **Nudim pomoć**. U tom slučaju druga osoba bira **Zatraži pomoć**, a volonter donosi odluku o zahtjevu.
 
-Volonter može objaviti i vlastitu ponudu pomoću **Nudim pomoć**. Gost tada bira **Zatraži pomoć** i šalje opis potrebne pomoći. Volonter prihvata jedan zahtjev. Šest probnih objava automatski prihvata odgovor.
+## Kako je kod organizovan
 
-## Kako radi kod
-
-| Datoteka | Uloga |
+| Datoteka | Namjena |
 | --- | --- |
-| index.html | Osnovna struktura stranice, pretraga, prostor za objave i prozor za obrasce. |
-| style.css | Izgled kartica, boje i raspored na telefonu i računaru. |
-| tasks.js | Podaci o zadacima, provjere, lokalno čuvanje i promjene statusa. |
-| accounts.js | Registracija, prijava, uređivanje, odjava i brisanje računa. |
-| app.js | Prikaz sadržaja, čitanje obrazaca i reakcije na klikove. |
+| index.html | Zaglavlje, pretraga, lista, dijalog i redoslijed učitavanja skripti. |
+| style.css | Boje, raspored, vidljivi fokus i prilagođavanje manjim ekranima. |
+| tasks.js | Podaci, rokovi, pravila za promjene i odabir razgovora koje prikazuje aplikacija. |
+| accounts.js | Registracija, provjera lozinke, uređivanje i brisanje računa. |
+| app.js | Iscrtavanje HTML-a, dugmad, obrasci, poruke i osvježavanje prikaza. |
 | neighborhood.svg | Ilustracija na početnoj stranici. |
 
-- **Identitet** određuje funkcija `actorId()`. Za volontera vraća broj računa, a za gosta oznaku `guest`. Gost se ne dodaje u listu računa. Uz objavu gosta piše nadimak ili „Gost“. Uz objavu volontera se prikazuju ime i prvo slovo prezimena. E-mail se ne kopira u objavu.
-- **Lozinka** se provjerava pomoću ugrađenog Web Crypto API-ja na HTTPS stranici. Za svaki novi račun preglednik generiše 16 slučajnih bajtova (salt). Funkcija `passwordHash` koristi PBKDF2 sa SHA-256 i 600 000 iteracija. Aplikacija čuva samo salt i rezultat za provjeru lozinke. Pri prijavi i izmjeni profila ponovi račun s istim saltom i uporedi rezultate.
-- **Uloga** zavisi od vrste objave. Kada je `give` jednako `true`, autor nudi pomoć. Kada je `false`, autor traži pomoć. Funkcija `change` provjerava da li osoba ima račun prije objave ponude ili odgovora na tuđi zahtjev.
-- **Slanje obrasca** pokreće JavaScript. Za zadatke funkcija `act` poziva `change`, koja provjerava pravila i mijenja podatke. Zatim se osvježava prikaz i čuvaju promjene.
-- **Status** počinje kao `Open`. Autor prihvata jedan odgovor i status postaje `Matched`. Osoba koja je primila pomoć potvrđuje završetak i zadatak postaje `Completed`.
-- **Pretraga** koristi `filter` nad nizom objava. Unos može biti naselje, ime, naslov, opis ili kategorija. Pretraga za Ilidza pronalazi i Ilidža.
-- **Jezik** biraš pomoću BS i EN. Funkcija `tr` vraća odgovarajući tekst. Aplikacija ne prevodi korisničke poruke.
-- **Čuvanje** koristi `localStorage` za račune i objave u istom pregledniku. `sessionStorage` pamti koji je račun prijavljen u trenutnoj kartici. `JSON.stringify` pretvara podatke u tekst, a `JSON.parse` ih vraća u objekte.
-- **Unos** se provjerava u obrascu i JavaScriptu. Funkcija `esc` omogućava da se korisnički unos prikaže kao tekst.
+### Primjer rada
 
-## Ograničenja
+- Klik na dugme **Prihvati** šalje funkciji `act` oznaku radnje te identifikatore objave i odgovora. Funkcija `change` provjerava da li je prijavljena osoba autor, da li je objava otvorena i da li odgovor još čeka odluku.
+- Prihvatanje postavlja odgovor na `Accepted`, a zadatak iz `Open` prelazi u `Matched`. Odbijanje označava samo taj odgovor kao `Declined`. Završetak mijenja status zadatka u `Completed`.
+- Funkcija `myTasks` bira objave i odgovore za prikaz. Razgovor se čuva u `reply.messages`. Prije odluke autor vidi razgovor za svaki odgovor, a ostali korisnici samo svoj.
+- `localStorage` čuva račune i objave kao JSON tekst. `sessionStorage` čuva ID korisnika u trenutnoj kartici. Događaj `storage` osvježava ostale kartice u istom profilu.
+- `tr` bira tekst na bosanskom ili engleskom. Funkcija `esc` kodira posebne znakove korisničkog unosa prije prikaza u HTML-u.
 
-Ovo je demonstracija za nastavu. Koristi izmišljene podatke. Računi, e-mail adrese i poruke čuvaju se lokalno u pregledniku u čitljivom obliku. Lozinka se provjerava lokalno. Aplikacija ne može provjeriti vlasništvo nad e-mailom, pa prvu lozinku starog računa može postaviti svako ko zna njegov e-mail i ima pristup tom profilu preglednika. Osoba s pristupom lokalnoj pohrani može pregledati ili izmijeniti podatke. Ne koristi stvarne podatke ili lozinke s drugih servisa. Nema zajedničkog servera za različite uređaje. Brisanje podataka stranice uklanja lokalnu evidenciju. Za stvarnu upotrebu potrebni su sigurna provjera identiteta, serverska kontrola pristupa i zaštita korisnika.
+## Pokretanje i ograničenja
+
+GitHub Pages isporučuje statičke datoteke. Za lokalnu probu pokreni `python -m http.server 3000` u folderu projekta i otvori http://localhost:3000/ u novijem pregledniku. Web Crypto zahtijeva sigurni kontekst, na primjer HTTPS ili localhost.
+
+Računi iz prethodne verzije ostaju u istom pregledniku. Ako raniji račun nema lozinku, u prijavi odaberi **Postavi prvu lozinku**. U novu verziju prelaze objave i odgovori povezani s računima. Stara lokalna kopija ostaje sačuvana.
+
+Lozinka se provjerava pomoću Web Crypto API-ja, PBKDF2 sa SHA-256, 600 000 iteracija i 16 slučajnih bajtova za svaki novi račun. Aplikacija čuva tu slučajnu vrijednost i rezultat za provjeru. Provjera pristupa radi na strani klijenta. Osoba koja može pristupiti lokalnoj pohrani može pregledati ili promijeniti podatke. Brisanje podataka stranice briše evidenciju.
+
+Uređaji i preglednici imaju odvojene podatke. Za stvarnu upotrebu treba dodati zajedničku bazu, prijavu i kontrolu pristupa na serveru, provjeru volontera i mehanizam prijave problema. Ne unosi osjetljive podatke i ne dogovaraj stvarne susrete.
 
 ## English
 
-HelpSpot is a bilingual classroom demo for everyday assistance. Select **EN**. Only volunteers need an account. In one tab, choose **I need help** and post a guest request. A name is optional. In another tab of the same browser, choose **Volunteer sign-up**, enter a unique test password of at least 8 characters twice and reply to that request. Return to **My activity** as a guest, accept the offer, chat and confirm completion. Guests can also request help directly from a volunteer's offer.
+Both participants need an account. Open the link in two regular tabs of the same browser profile and choose **EN**. Register two fictional accounts with distinct emails and unique test passwords. Post a request in one tab and reply from the other. Chat in **My activity** before the author chooses **Accept** or **Decline**. A declined reply closes that conversation and leaves the post open. After acceptance, the recipient confirms completion.
 
-Sign in again with your email and password. For an older passwordless account, choose **Volunteer sign-in → Set first password** in the original browser. This local demo has no email verification or server-side access control. Use fictional details and a test password. Everyone using the same browser profile shares one guest history. Accounts, posts and messages do not sync across browsers or devices.
+This classroom prototype stores data in the browser. It does not sync across devices or verify identity. Use fictional data only.
