@@ -1,447 +1,62 @@
 <!doctype html>
-<html lang="en">
+<html lang="bs">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HelpSpot | Local volunteers in Sarajevo</title>
-<style>
-*{box-sizing:border-box}
-:root{--ink:#26203e;--violet:#6039ae;--paper:#faf9fd;--line:#e2dfeb;--mint:#daf4ed}
-body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
-main,.bar,footer{width:min(94%,1140px);margin:auto}
-header{background:white;border-bottom:1px solid var(--line)}
-button,input,textarea,select{font:inherit;color:inherit;min-height:44px}
-button{background:white;font-weight:600;border:1px solid var(--line);border-radius:28px;cursor:pointer;padding:9px 17px}
-button:disabled{opacity:.6}
-button:hover{border-color:var(--violet);background:#eee7fa}
-:focus-visible{outline:3px solid #b24c00;outline-offset:3px}
-.bar,nav,.line,.between,footer{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
-.bar,.between,footer{justify-content:space-between}
-.bar{padding:15px 0}
-.logo{color:var(--violet);font:bold 30px Georgia;letter-spacing:-1.3px}
-nav button{border-color:transparent}
-nav .on,.soft{background:#eee8ff;color:#4a278c}
-.primary,.on{background:var(--violet);color:white;border-color:var(--violet)}
-.primary:hover,.on:hover{background:#442083;color:white}
-#mode{font-size:14px;margin:13px 0;color:#504462}
-#mode button{font-size:14px;padding:7px 13px}
-.hero{background:#ffe9d4;border-radius:25px;padding:34px 4%;display:flex;align-items:center;justify-content:space-between;gap:22px}
-.hero>div{flex:1;min-width:0}
-.hero svg{width:32%;max-width:325px}
-h1,h2,h3,p{margin:0 0 14px}
-h1,h2{font-family:Georgia,serif;line-height:1.08;letter-spacing:-.04em}
-h1{font-size:clamp(36px,5vw,65px);margin:12px 0}
-h2{font-size:clamp(28px,4vw,37px)}
-h3{font-size:21px;line-height:1.25}
-em,.place{color:var(--violet)}
-.place{font-weight:700}
-.hero p{max-width:550px}
-.search{display:flex;border:1px solid #e4d7ce;border-radius:30px;padding:5px 14px;background:white;max-width:570px}
-.search input,.search select{background:white;border:0;min-width:0}
-.search input{flex:1;width:55%}
-.search select{border-left:1px solid var(--line);padding-left:8px;max-width:45%}
-#heading{margin:29px 0 18px}
-#heading h2{margin:0}
-#sort{background:transparent;border:0}
-#list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(315px,100%),1fr));gap:18px;margin:23px 0 50px}
-article{border:1px solid var(--line);border-radius:20px;padding:21px;background:white;display:flex;flex-direction:column;overflow-wrap:anywhere;box-shadow:0 3px 10px #29164106}
-.tag{border-radius:12px;display:inline-block;font-size:15px;font-weight:650;padding:9px 13px;background:var(--mint);color:#145948}
-.tag.Carrying{background:#ffe9d2;color:#91400a}
-.tag.Errands{background:#eee6ff;color:#573694}
-.tag.Other{background:#ddecff;color:#244772}
-.heart{font:26px Arial;padding:3px;width:44px;border-radius:100%}
-.liked{color:#a32b54}
-article h3{margin:18px 0 12px}
-.meta{color:#564d69;line-height:1.75}
-.bottom{margin-top:auto;border-top:1px solid var(--line);padding-top:14px}
-.bottom span{flex:1;min-width:90px}
-footer{border-top:1px solid var(--line);padding:25px 0;color:#514666}
-dialog{border:0;max-height:92dvh;background:var(--paper);color:var(--ink);border-radius:22px;padding:25px;width:min(94%,515px);overflow-wrap:anywhere}
-dialog::backdrop{background:#1d123c99}
-dialog h2{font-size:30px;padding-right:40px;margin:12px 0}
-#close{position:absolute;top:14px;right:14px;width:44px;font-size:20px;padding:3px}
-form label{font-weight:600;display:block;margin:13px 0}
-form input,form select,textarea{display:block;border-radius:10px;border:1px solid #a49cb4;padding:10px;background:white;width:100%;min-width:0;font-weight:400;margin-top:4px}
-textarea{min-height:84px}
-#content button{width:100%;margin-top:10px}
-.box{background:#eee9fc;padding:16px;border-radius:14px;margin-top:14px}
-.box p{margin:7px 0}
-#status:not(:empty){position:fixed;bottom:20px;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;color:white;background:#362653;padding:12px 22px;border-radius:22px;z-index:5}
-dialog #status:not(:empty){position:sticky;bottom:0;transform:none;max-width:100%;left:0;margin:10px auto}
-[hidden]{display:none!important}
-@media(max-width:760px){
-.bar{padding:10px 0}
-nav{order:3;width:100%;justify-content:space-evenly;gap:4px}
-button{padding:9px 12px;font-size:15px}
-.logo{font-size:25px}
-.hero{position:relative;padding:21px 16px}
-.hero svg{position:absolute;width:29%;right:9px;top:20px}
-h1{max-width:70%;font-size:clamp(32px,7vw,47px)}
-.hero p{font-size:15px;margin-top:19px}
-#mode{font-size:14px}
-#mode button{min-height:42px}
-#heading{margin:22px 0 14px}
-#sort{font-size:14px}
-.line{gap:6px}
-#list{margin-top:16px}
-dialog{padding:19px}
-}
-@media(max-width:395px){.hero svg{width:27%}.logo{font-size:23px}#heading h2{font-size:24px}#sort{max-width:112px}#mode .line{width:100%}}
-</style>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#5936a4">
+<meta name="description" content="HelpSpot Sarajevo • Besplatna pomoć u komšiluku. Find and offer free everyday help nearby.">
+<title>HelpSpot Sarajevo</title>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header><div class="bar">
-<div class="logo">♡ HelpSpot</div>
-<nav aria-label="Main navigation">
-<button data-tab="Explore">Explore</button>
-<button data-tab="Saved">Saved</button>
-<button data-tab="My activity">My activity</button>
-</nav>
-<button id="create" class="primary">+ Request help</button>
-</div></header>
-<main>
-<div id="mode" class="between">
-<span>Practice mode · Fictional tasks, saved on this device only.</span>
-<div class="line"><button id="switch">Switch demo user</button><button id="reset">Reset demo</button></div>
-</div>
-<section class="hero" id="hero">
-<div><span class="place">Sarajevo, BiH</span>
-<h1>Lend a hand <em>nearby.</em></h1>
-<p>HelpSpot connects people with limited mobility to local volunteers for shopping, carrying items and everyday errands.</p>
-<div class="search"><input type="search" aria-label="Search requests" id="search" placeholder="Search requests…"><select id="area" aria-label="Neighborhood"></select></div>
-</div>
-<svg viewBox="0 0 320 215" aria-hidden="true">
-<circle cx="164" cy="108" r="100" fill="#ffd6aa"/>
-<path fill="#9366ca" d="M4 170Q22 88 76 120T188 113T313 156L310 184H4Z"/>
-<path fill="#563199" d="M12 182L12 142 40 123 65 144 65 169 248 169 248 123 275 106 303 129 303 182Z"/>
-<ellipse cx="156" cy="189" rx="136" ry="14" fill="#eebc91"/>
-<g stroke="#2c2447" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
-<path fill="#fad5ae" d="M82 94Q90 65 123 62L155 98 202 60 229 86 180 139 133 142Z"/>
-<path fill="#fff5e5" d="M67 96L108 61Q116 52 133 63L200 118Q214 134 194 136Q193 150 178 147Q172 163 158 155Q152 173 136 162Z"/>
-<path fill="#ffd5a9" d="M247 96L207 58Q196 48 177 58L136 82Q121 94 143 100L173 89 207 119Z"/>
-<path fill="none" d="M194 136L173 119M178 147L158 130M158 155L140 139"/>
-<path fill="#6343ac" d="M45 108L90 57 115 81 70 135Z"/>
-<path fill="#ef895c" d="M232 55L276 101 249 131 204 79Z"/>
-<path fill="#d95458" stroke="none" d="M156 54C99 20 147 -6 156 21C166 -6 211 20 156 54Z"/>
-</g></svg>
-</section>
-<div class="between" id="heading"><h2 id="title">Local requests</h2><select aria-label="Sort" id="sort"><option>Newest first</option><option>Soonest first</option></select></div>
-<div id="filters" class="line"></div>
-<section id="list" aria-label="Help requests"></section>
-<footer>HelpSpot · Sarajevo <button id="help">How it works</button></footer>
+<header>
+  <div class="bar">
+    <div class="logo row">
+      <svg viewBox="0 0 36 36" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.3" stroke-linejoin="round" stroke-linecap="round"><path d="M18 31 5 18C-4 7 10 -1 18 8 27 -1 40 8 31 18L18 31Z"/><path d="m18 8-6 6q-1 5 4 4l4-4 7 7m-12 1 5 5"/></svg>
+      HelpSpot
+    </div>
+    <nav id="nav"></nav>
+    <div class="language" role="group" aria-label="Jezik / Language">
+      <button data-lang="bs" lang="bs" aria-label="Bosanski">BS</button>
+      <button data-lang="en" lang="en" aria-label="English">EN</button>
+    </div>
+  </div>
+</header>
+<main class="main">
+  <div id="profiles" class="demo spread"></div>
+  <section id="hero" class="hero">
+    <div id="welcome"></div>
+    <img src="neighborhood.svg" alt="" class="art" width="320" height="215">
+  </section>
+  <section aria-labelledby="title">
+    <div class="spread" id="heading">
+      <div class="row">
+        <h2 id="title"></h2>
+        <span class="count" id="count" aria-live="polite"></span>
+      </div>
+      <div class="tabs" id="types"></div>
+    </div>
+    <div class="tools">
+      <label><span data-icon="search"></span><input type="search" id="search"></label>
+      <label><span data-icon="pin"></span><select id="area"></select></label>
+      <label><span data-icon="grid"></span><select id="category"></select></label>
+      <label><span data-icon="sort"></span><select id="sort"></select></label>
+    </div>
+    <div id="list"></div>
+  </section>
+  <footer class="spread">
+    <b>HelpSpot · Sarajevo</b>
+    <div class="row" id="links"></div>
+  </footer>
 </main>
-<dialog aria-labelledby="modalTitle" id="modal"><button aria-label="Close" id="close">×</button><div id="content"></div></dialog>
-<div role="status" id="status"></div>
-<script>
-'use strict'
-const online = false // server switches this flag for connected sessions
-const areas=['Centar','Stari Grad','Novo Sarajevo','Novi Grad','Ilidža']
-const categories=['Groceries','Carrying','Errands','Other']
-const samples=[
- ['Lejla','Weekly grocery shopping',0,0,'I use a walker and need help collecting a prepaid order from the market.',30],
- ['Amir','Carry boxes upstairs',1,2,'Could someone carry two small boxes from the lobby to the first floor?',15],
- ['Sara','Drop off library books',2,1,'Please return three books to the library. I can meet you at the park gate.',20],
- ['Dino','Pick up a prepaid parcel',2,3,'Bring a light parcel from the collection shop.',30],
- ['Ema','Bring fruit from the market',0,4,'Please collect a prepaid bag of fruit at the step-free entrance.',20],
- ['Hana','Move a small table',1,0,'Help me move a folding table across our community center.',15]
-]
-function initialBoard(){
- return {next:7,tasks:samples.map(([name,title,c,a,notes,minutes],i)=>({
-   id:i+1,owner:'sample',name,title,category:categories[c],area:areas[a],notes,minutes,
-   due:Math.ceil(Date.now()/3600000+2+i*3)*3600000,state:'Open',offers:[],messages:[],saved:[]
- }))}
-}
-function localTime(stamp){
- return new Date(stamp).toLocaleString('sv-SE',{timeZone:'Europe/Sarajevo'}).slice(0,16).replace(' ','T')
-}
-function toTimestamp(when){
- const utc=Date.parse(when+'Z')
- return [utc-7200000,utc-3600000].find(ms=>Number.isFinite(ms)&&localTime(ms)===when)
-}
-function requireValue(valid,message='This action is no longer available.'){
- if(!valid)throw Error(message)
-}
-function change(board,user,d){
- const now=Date.now()
- const field=(key,max)=>{
-  const v=d[key]
-  requireValue(typeof v==='string'&&v.trim()&&v.length<=max,'Check '+key)
-  return v.trim()
- }
- if(d.action==='create'){
-  const due=toTimestamp(field('when',16))
-  requireValue(due>now&&due<=now+31*86400000,'Choose a future Sarajevo time within the next 31 days.')
-  requireValue(categories.includes(d.category)&&areas.includes(d.area)&&[15,20,30,45,60,90].includes(d.minutes),'Check the task details.')
-  const entry={id:board.next++,owner:user,name:field('name',30),title:field('title',65),notes:field('notes',400),
-   category:d.category,area:d.area,minutes:d.minutes,due,state:'Open',offers:[],messages:[],saved:[]}
-  board.tasks.unshift(entry)
-  return
- }
- const t=board.tasks.find(task=>task.id===d.id)
- requireValue(t,'Request unavailable.')
- const mine=t.owner===user,open=t.state==='Open'&&t.due>now
- const proposal=t.offers.find(o=>o.user===user)
- const matched=t.state==='Matched'&&(mine||proposal)
- switch(d.action){
- case 'save':
-  requireValue(open)
-  if(!t.saved.includes(user))t.saved.push(user)
-  break
- case 'unsave':
-  t.saved=t.saved.filter(who=>who!==user)
-  break
- case 'offer':
-  requireValue(open&&!mine&&!proposal)
-  t.offers.push({id:board.next++,user,name:field('name',30),intro:field('intro',220)})
-  if(t.owner==='sample'){
-   t.state='Matched'
-   t.messages.push({user:'sample',body:'Thanks for offering to help! Can we meet by the accessible entrance?'})
-  }
-  break
- case 'withdraw':
-  requireValue(t.state==='Open'&&proposal)
-  t.offers=t.offers.filter(o=>o.user!==user)
-  break
- case 'accept':{
-  const selected=t.offers.find(o=>o.id===d.offer)
-  requireValue(open&&mine&&selected)
-  t.offers=[selected]
-  t.state='Matched'
-  break
- }
- case 'message':
-  requireValue(matched&&t.offers[0].id===d.match)
-  t.messages.push({user,body:field('body',400)})
-  if(t.owner==='sample')t.messages.push({user:'sample',body:'Thanks! This is a simulated conversation.'})
-  break
- case 'leave':
-  requireValue(matched&&!mine)
-  t.state='Open'
-  t.offers=[]
-  t.messages=[]
-  break
- case 'finish':
-  requireValue(matched&&(mine||t.owner==='sample'))
-  t.state='Completed'
-  t.messages=[]
-  break
- case 'cancel':
-  requireValue(mine&&['Matched','Open'].includes(t.state))
-  t.state='Canceled'
-  t.messages=[]
-  t.offers=[]
-  break
- default:throw Error('Unknown action.')
- }
-}
-function visible(board,user){
- const results=[]
- for(const t of board.tasks){
-  const mine=t.owner===user,offered=t.offers.some(o=>o.user===user)
-  const state=t.state==='Open'&&t.due<=Date.now()?'Expired':t.state
-  if(!mine&&!offered&&state!=='Open')continue
-  const {id,title,name,notes,category,area,due,minutes}=t
-  results.push({id,title,name,notes,category,area,due,minutes,mine,offered,state,
-   demo:t.owner==='sample',saved:t.saved.includes(user),
-   offers:t.offers.filter(o=>mine||o.user===user).map(({id,name,intro})=>({id,name,intro})),
-   messages:state==='Matched'?t.messages.map(m=>({mine:m.user===user,body:m.body})):[]})
- }
- return results
-}
-// End of task model
-const $=selector=>document.querySelector(selector)
-const modal=$('#modal')
-const escapeText=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
-const options=values=>values.map(v=>'<option>'+escapeText(v)+'</option>').join('')
-let tab='Explore',category='All tasks',selected=null,items=[],busy=false,timer
-let board=initialBoard(),user='A'
-const storageKey='helpspot.demo.2'
-if(!online){
- try{
-  const data=JSON.parse(localStorage.getItem(storageKey))
-  if(data&&data.board){board=data.board;user=data.user}
- }catch{}
-}
-function notify(text){
- const box=$('#status')
- ;(modal.open?modal:document.body).append(box)
- box.textContent=text
- clearTimeout(timer)
- timer=setTimeout(()=>box.textContent='',3600)
-}
-async function request(data){
- if(!online){
-  if(data)change(board,user,data)
-  try{localStorage.setItem(storageKey,JSON.stringify({board,user}))}catch{}
-  return visible(board,user)
- }
- const response=await fetch('/api',data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{cache:'no-store'})
- const result=await response.json()
- if(!response.ok)throw Error(result.error||'Please try again.')
- return result.items
-}
-function details(t){
- const time=new Date(t.due).toLocaleString('en-GB',{timeZone:'Europe/Sarajevo',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})
- return '<p class="meta">'+escapeText(t.area)+' · Sarajevo<br>'+time+' · '+t.minutes+' min</p>'
-}
-function taskLabel(t){
- if(t.state!=='Open')return t.state
- if(t.mine)return t.offers.length?'Offers ('+t.offers.length+')':'Your request'
- return t.offered?'Offer sent':'View task'
-}
-function card(t){
- const save=t.state==='Open'?'<button class="heart '+(t.saved?'liked':'')+'" data-id="'+t.id+'" data-action="'+(t.saved?'unsave':'save')+'" aria-pressed="'+t.saved+'" aria-label="Save '+escapeText(t.title)+'">'+(t.saved?'♥':'♡')+'</button>':''
- return '<article><div class="between"><span class="tag '+escapeText(t.category)+'">'+escapeText(t.category)+'</span>'+save+'</div>'+
-  '<h3>'+escapeText(t.title)+'</h3>'+details(t)+'<div class="bottom between"><span>'+escapeText(t.name)+(t.demo?' · Demo':'')+'</span>'+
-  '<button class="soft" data-open="'+t.id+'">'+taskLabel(t)+' ↗</button></div></article>'
-}
-function render(){
- $('#mode').hidden=online
- $('#switch').textContent='User '+user+' · Switch to '+(user==='A'?'B':'A')
- $('#hero').hidden=tab!=='Explore'
- for(const b of document.querySelectorAll('nav button')){
-  b.classList.toggle('on',b.dataset.tab===tab)
-  b.setAttribute('aria-pressed',String(b.dataset.tab===tab))
- }
- const query=$('#search').value.trim().toLowerCase()
- const area=$('#area').value
- const list=items.filter(t=>(tab==='My activity'?t.mine||t.offered:t.state==='Open'&&(tab==='Explore'||t.saved))
-  &&(category==='All tasks'||t.category===category)&&(!area||t.area===area)
-  &&[t.title,t.category,t.notes].join(' ').toLowerCase().includes(query))
- if($('#sort').selectedIndex)list.sort((a,b)=>a.due-b.due)
- $('#title').textContent=(tab==='Explore'?'Local requests':tab)+' ('+list.length+')'
- $('#filters').innerHTML=['All tasks',...categories].map(x=>'<button data-filter="'+x+'" aria-pressed="'+(x===category)+'" class="'+(x===category?'on':'')+'">'+x+'</button>').join('')
- $('#list').innerHTML=list.map(card).join('')||'<article><h3>No requests here yet</h3><p>Browse local tasks or post a new request.</p><button data-tab="Explore">Explore all requests</button></article>'
-}
-function switchTab(name){
- tab=name
- category='All tasks'
- $('#search').value=$('#area').value=''
- render()
-}
-function showModal(title,content){
- $('#content').innerHTML='<h2 id="modalTitle">'+escapeText(title)+'</h2>'+content
- if(!modal.open)modal.showModal()
- modal.scrollTop=0
-}
-const nameInput='<label>First name or nickname<input name="name" required maxlength="30"></label>'
-function createTask(){
- selected=null
- showModal('Request help','<p>Do not publish your home address, phone number or medical information.</p>'+
- '<form data-action="create">'+nameInput+
- '<label>What do you need help with?<input name="title" placeholder="Collect my grocery order" required maxlength="65"></label>'+
- '<label>Category<select name="category">'+options(categories)+'</select></label>'+
- '<label>Area<select name="area">'+options(areas)+'</select></label>'+
- '<label>When? (Sarajevo time)<input name="when" type="datetime-local" required value="'+localTime(Date.now()+86400000)+'"></label>'+
- '<label>Estimated minutes<select name="minutes">'+options([15,20,30,45,60,90])+'</select></label>'+
- '<label>Task details<textarea name="notes" required maxlength="400" placeholder="What should a volunteer know?"></textarea></label>'+
- '<button class="primary">Post request</button></form>')
-}
-function messages(t){
- const other=t.mine?t.offers[0].name:t.name
- return t.messages.map(m=>'<p><b>'+escapeText(m.mine?'You':other)+'</b> · '+escapeText(m.body)+'</p>').join('')
-}
-function showTask(id){
- const t=items.find(x=>x.id===id)
- if(!t){modal.close();notify('This task is no longer available.');return}
- selected=id
- const button=(action,text,offer=0,style='')=>'<button class="'+style+'" data-action="'+action+'" data-id="'+id+'" data-offer="'+offer+'">'+text+'</button>'
- let html=details(t)+'<p><b>'+escapeText(t.name)+' · '+t.state+'</b><br>'+escapeText(t.notes)+'</p>'
- if(t.demo)html+='<p>Fictional demo. Offers are accepted automatically. No real meeting.</p>'
- if(t.state==='Open'){
-  if(t.mine){
-   html+='<h3>Volunteer offers</h3>'+(t.offers.map(o=>'<div class="box"><b>'+escapeText(o.name)+'</b><p>'+escapeText(o.intro)+'</p>'+button('accept','Accept offer',o.id,'primary')+'</div>').join('')||
-   '<p>'+(online?'Waiting for a volunteer.':'Close this window and switch demo users to offer help on this request.')+'</p>')
-  }else if(t.offered)html+='<p>Offer sent. Check My activity for updates.</p>'+button('withdraw','Withdraw offer')
-  else html+='<form data-action="offer">'+nameInput+'<label>Introduce yourself<textarea name="intro" required maxlength="220"></textarea></label><button class="primary">Offer help</button></form>'
- }
- if(t.state==='Matched'){
-  html+='<div class="box"><b>Chat with '+escapeText(t.mine?t.offers[0].name:t.name)+'</b><p>Meet in a public place. Never send money.</p><div role="log" id="chat">'+messages(t)+'</div></div>'+
-  '<form data-action="message"><input type="hidden" name="match" value="'+t.offers[0].id+'"><label>Message<input name="body" required maxlength="400"></label><button class="primary">Send message</button></form>'
-  if(t.mine||t.demo)html+=button('finish','Mark completed')
-  if(!t.mine)html+=button('leave','Stop volunteering')
- }
- if(online&&['Open','Matched'].includes(t.state))html+=button('refresh','Check for updates')
- if(t.mine&&['Open','Matched'].includes(t.state))html+=button('cancel','Cancel request')
- showModal(t.title,html)
-}
-async function run(data){
- if(busy)return
- busy=true
- try{
-  const action=data?.action
-  const draft=$('[name=body]')?.value
-  const previous=$('[name=match]')?.value
-  items=await request(action==='refresh'?null:data)
-  if(!data){render();return}
-  if(['accept','offer','message','refresh'].includes(action)){
-   render()
-   showTask(data.id)
-   if(action==='refresh'&&draft&&previous===$('[name=match]')?.value)$('[name=body]').value=draft
-   if(action==='message')$('[name=body]')?.focus()
-  }else if(['save','unsave'].includes(action)){
-   render()
-   document.querySelector('[data-id="'+data.id+'"]')?.focus({preventScroll:true})
-  }else{
-   modal.close()
-   switchTab('My activity')
-  }
-  const feedback={create:'Request posted',accept:'Volunteer selected',offer:'Offer sent',finish:'Task completed',cancel:'Request canceled',save:'Saved',unsave:'Removed from saved',message:'Message sent',leave:'Assignment ended',withdraw:'Offer withdrawn'}
-  if(feedback[action])notify(feedback[action])
- }catch(e){notify(e.message)}
- finally{busy=false}
-}
-$('#area').innerHTML='<option value="">All areas</option>'+options(areas)
-$('#search').oninput=$('#area').onchange=$('#sort').onchange=render
-$('#close').onclick=()=>modal.close()
-$('#create').onclick=createTask
-$('#switch').onclick=()=>{user=user==='A'?'B':'A';switchTab('Explore');run()}
-$('#reset').onclick=()=>{
- if(confirm('Reset this demo on this device?')){board=initialBoard();user='A';switchTab('Explore');run()}
-}
-$('#help').onclick=()=>showModal('How it works','<p>Request free help or volunteer for a task. The requester chooses a volunteer and confirms completion. Review offers and messages in My activity.</p><p>'+
- (online?'Activity is linked to your browser cookie. Clearing it removes your access.':'In practice mode, post a request as A. Switch to B and offer help. Switch back to A and open My activity to accept. Both roles use the same device.')+
- '</p><p>Use fictional details. Volunteers are not verified. Never use this service for emergencies, medical assistance or payments.</p>')
-document.addEventListener('click',event=>{
- const button=event.target.closest('button')
- if(!button)return
- const {tab:next,filter,open,action,id,offer}=button.dataset
- if(next)switchTab(next)
- if(filter){
-  category=filter
-  render()
-  document.querySelector('[data-filter="'+filter+'"]').focus()
- }
- if(open)showTask(Number(open))
- if(!action)return
- if(['finish','cancel','accept','leave'].includes(action)&&!confirm(button.textContent+'?'))return
- run({action,id:Number(id),offer:Number(offer)})
-})
-modal.onsubmit=event=>{
- event.preventDefault()
- const fields=Object.fromEntries(new FormData(event.target))
- if(fields.minutes)fields.minutes=Number(fields.minutes)
- if(fields.match)fields.match=Number(fields.match)
- run({...fields,id:selected,action:event.target.dataset.action})
-}
-if(online)setInterval(async()=>{
- if(document.hidden||busy)return
- if(!modal.open){
-  if(!document.activeElement.closest('#filters,#list'))run()
-  return
- }
- const chat=$('#chat')
- if(!chat)return
- const id=selected
- try{
-  const latest=await request()
-  if(!modal.open||chat!==$('#chat')||busy)return
-  const t=latest.find(x=>x.id===id)
-  if(!t||t.state!=='Matched'||String(t.offers[0].id)!==$('[name=match]').value){modal.close();run();notify('Task updated. Check My activity.');return}
-  if(chat.children.length!==t.messages.length)chat.innerHTML=messages(t)
- }catch{notify('Connection interrupted.')}
-},5000)
-run()
-</script>
+<dialog aria-labelledby="modalTitle" id="modal">
+  <button id="close"></button>
+  <div id="content"></div>
+</dialog>
+<div id="status" role="status"></div>
+
+<!-- Prvo učitaj podatke i pravila, zatim prikaz i dugmad. -->
+<script src="tasks.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
