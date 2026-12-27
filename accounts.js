@@ -5,14 +5,28 @@ function currentAccount() {
   return board.accounts.find(account => account.id === user)
 }
 
-function accountNote(login) {
-  if (login) return tr(
-    'Unesi e-mail računa kreiranog u ovom pregledniku. Ovo je demo bez provjere e-maila.',
-    'Enter an email registered in this browser. This demo does not verify email ownership.'
+// Web Crypto iz lozinke i slučajne soli izračuna vrijednost za provjeru.
+async function passwordHash(password, salt) {
+  const bytes = new TextEncoder().encode(password)
+  const passwordKey = await crypto.subtle.importKey('raw', bytes, 'PBKDF2', false, ['deriveBits'])
+  const bits = await crypto.subtle.deriveBits({
+    name: 'PBKDF2', hash: 'SHA-256', salt: new Uint8Array(salt), iterations: 600000
+  }, passwordKey, 256)
+  return btoa(String.fromCharCode(...new Uint8Array(bits)))
+}
+
+function accountNote(page) {
+  if (page === 'setup') return tr(
+    'Samo za stare račune bez lozinke u ovom pregledniku. Unesi raniji e-mail i novu probnu lozinku.',
+    'Only for older accounts without a password in this browser. Enter the original email and a new test password.'
+  )
+  if (page === 'login') return tr(
+    'Prijavi se e-mailom i lozinkom iz ovog preglednika. Kao gost možeš tražiti pomoć bez prijave.',
+    'Sign in with the email and password you used in this browser. Guests can request help without signing in.'
   )
   return tr(
-    'Lokalni demo. Koristi izmišljene podatke. Svako ko zna e-mail može otvoriti ovaj račun u istom pregledniku.',
-    'Local demo. Use fictional data. Anyone who knows the email can open this account in this browser.'
+    'Lokalni demo. Koristi izmišljene podatke i jedinstvenu probnu lozinku. Račun ostaje u ovom pregledniku.',
+    'Local demo. Use fictional details and a unique test password. Your account stays in this browser.'
   )
 }
 
@@ -27,24 +41,52 @@ function requireVolunteer(next) {
   }
 }
 
-function submitAccount(page, fields) {
+async function submitAccount(page, fields, form) {
   const email = fields.email.trim().toLowerCase()
   guard(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email), tr('Provjeri e-mail adresu.', 'Check your email address.'))
   const existing = board.accounts.find(a => a.email === email)
-  if (page === 'login') {
-    guard(existing, tr('Račun nije pronađen u ovom pregledniku. Kreiraj novi račun.', 'Account not found in this browser. Create one first.'))
-    user = existing.id
+  const create = page === 'register'
+  const setup = page === 'setup'
+  const editing = page === 'profile'
+  const account = editing ? currentAccount() : existing
+  const invalid = tr('Pogrešan e-mail ili lozinka za ovaj preglednik.', 'Incorrect email or password for this browser.')
+
+  if (create || editing) {
+    guard(!existing || (editing && existing.id === user), tr('Ovaj e-mail već ima račun. Odaberi prijavu.', 'This email already has an account. Sign in instead.'))
+  }
+  if (setup) {
+    guard(existing && !existing.passwordHash, tr('Nema starog računa bez lozinke s tim e-mailom.', 'No passwordless account with this email.'))
+  } else if (!create) {
+    guard(account, invalid)
+    guard(account.passwordHash, tr('Odaberi „Postavi prvu lozinku“ za svoj stari račun.', 'Select “Set first password” for your older account.'))
+  }
+
+  const password = fields.password || ''
+  guard(password.trim() && password.length >= 8 && password.length <= 128, tr('Lozinka mora imati od 8 do 128 znakova.', 'Use 8 to 128 characters for the password.'))
+  const newPassword = create || setup
+  if (newPassword) guard(password === fields.repeat, tr('Lozinke se ne podudaraju.', 'Passwords do not match.'))
+  guard(globalThis.crypto?.subtle, tr('Otvori HelpSpot preko HTTPS veze u novijem pregledniku.', 'Open HelpSpot over HTTPS in a modern browser.'))
+  const salt = newPassword ? Array.from(crypto.getRandomValues(new Uint8Array(16))) : account.salt
+  const before = board
+  const hash = await passwordHash(password, salt)
+  // Dok se čeka izračun, korisnik može zatvoriti obrazac ili promijeniti podatke u drugoj kartici.
+  if (!form.isConnected || !modal.open) return
+  guard(before === board, tr('Podaci su izmijenjeni u drugoj kartici. Pokušaj ponovo.', 'Data changed in another tab. Please try again.'))
+  if (!newPassword) guard(hash === account.passwordHash, invalid)
+
+  if (setup || page === 'login') {
+    if (setup) Object.assign(account, {salt, passwordHash: hash})
+    user = account.id
   } else {
     const first = fields.first.trim()
     const last = fields.last.trim()
     const area = fields.area.trim()
     guard(first && last && area && area.length <= 50, tr('Unesi ime, prezime i naselje.', 'Enter your first name, last name and area.'))
-    guard(!existing || existing.id === user, tr('Ovaj e-mail već ima račun. Odaberi prijavu.', 'This email already has an account. Sign in instead.'))
-    if (page === 'register') {
+    if (create) {
       user = board.next++
-      board.accounts.push({id:user, first, last, area, email})
+      board.accounts.push({id:user, first, last, area, email, salt, passwordHash: hash})
     } else {
-      Object.assign(currentAccount(), {first, last, area, email})
+      Object.assign(account, {first, last, area, email})
       // Ažuriraj ime i na ranijim objavama i odgovorima.
       const name = displayName(currentAccount())
       for (const task of board.tasks) {
@@ -122,9 +164,22 @@ function accountDialog(page) {
   selected = null
   const register = page === 'register'
   const login = page === 'login'
+  const setup = page === 'setup'
+  const needsDetails = register || page === 'profile'
+  const newPassword = register || setup
   const profile = currentAccount() || {}
-  const title = register ? tr('Kreiraj račun volontera','Create a volunteer account') : login ? tr('Prijava volontera','Volunteer sign-in') : tr('Moj račun','My account')
-  const submit = register ? tr('Kreiraj račun','Create account') : login ? tr('Prijavi se','Sign in') : tr('Sačuvaj izmjene','Save changes')
+  const titles = {
+    register: tr('Kreiraj račun volontera','Create a volunteer account'),
+    login: tr('Prijava volontera','Volunteer sign-in'),
+    setup: tr('Postavi prvu lozinku','Set first password'),
+    profile: tr('Moj račun','My account')
+  }
+  const submit = {
+    register: tr('Kreiraj račun','Create account'),
+    login: tr('Prijavi se','Sign in'),
+    setup: tr('Postavi lozinku i prijavi se','Set password and sign in'),
+    profile: tr('Sačuvaj izmjene','Save changes')
+  }
   const details = `
     <div class="pair">
       <label>${tr('Ime','First name')}<input name="first" required maxlength="30" autocomplete="given-name" value="${esc(profile.first||'')}"></label>
@@ -133,16 +188,24 @@ function accountDialog(page) {
     <label>${tr('Naselje u Sarajevu','Sarajevo area')}
       <input name="area" required maxlength="50" placeholder="Grbavica" value="${esc(profile.area||'')}">
     </label>`
-  const toggle = register ? tr('Već imam račun · Prijava','I have an account · Sign in') : tr('Nemam račun · Registracija','New here? Create an account')
-  showModal(title,`
-    <p class="note">${accountNote(login)}</p>
+  const toggle = login ? tr('Nemam račun · Registracija','New here? Create an account') : tr('Nazad na prijavu','Go to sign-in')
+  const legacy = login && board.accounts.some(a => !a.passwordHash)
+  showModal(titles[page],`
+    <p class="note">${accountNote(page)}</p>
+    ${legacy?`<button class="outline" data-account="setup">${titles.setup}</button>`:''}
     <form data-kind="${page}">
-      ${login?'':details}
-      <label>E-mail<input name="email" required type="email" maxlength="120" autocomplete="email" placeholder="ime@example.com" value="${esc(profile.email||'')}"></label>
-      ${login?'':`<p class="note">${tr('Na objavama se vide ime i početno slovo prezimena. E-mail se ne prikazuje.','Posts show your first name and last initial. Your email stays off the board.')}</p>`}
-      <button class="primary">${submit}</button>
+      ${needsDetails?details:''}
+      <label>E-mail<input name="email" required type="email" maxlength="120" autocomplete="username" placeholder="ime@example.com" value="${esc(profile.email||'')}"></label>
+      <label>${newPassword?tr('Lozinka (najmanje 8 znakova)','Password (at least 8 characters)'):tr('Lozinka','Password')}
+        <input type="password" name="password" required minlength="8" maxlength="128" autocomplete="${newPassword?'new-password':'current-password'}">
+      </label>
+      ${newPassword?`<label>${tr('Ponovi lozinku','Confirm password')}
+        <input type="password" name="repeat" required minlength="8" maxlength="128" autocomplete="new-password">
+      </label>`:''}
+      ${needsDetails?`<p class="note">${tr('Na objavama se vide ime i početno slovo prezimena. E-mail se ne prikazuje.','Posts show your first name and last initial. Your email stays off the board.')}</p>`:''}
+      <button class="primary" type="submit">${submit[page]}</button>
     </form>
-    ${register||login?`<button data-account="${register?'login':'register'}" class="outline">${toggle}</button>`:
+    ${page!=='profile'?`<button data-account="${login?'register':'login'}" class="outline">${toggle}</button>`:
     `<button class="outline" data-account="logout">${tr('Odjavi se','Sign out')}</button>
        <button class="remove" data-account="delete">${tr('Obriši račun','Delete account')}</button>`}`)
 }

@@ -183,7 +183,7 @@ function showGuide() {
   <details open><summary>${tr('Gdje su moji zahtjevi kao gosta?', 'Where are my guest requests?')}</summary>
   <p>${tr('U istom pregledniku otvori „Moje aktivnosti“. Ako si prijavljen kao volonter, prvo se odjavi. Svi koji koriste isti profil preglednika mogu vidjeti zahtjeve i poruke gosta.', 'Open My activity in this browser. If signed in as a volunteer, sign out first. Anyone using this browser profile can see guest requests and messages.')}</p></details>
   <details><summary>${tr('Kako postati volonter?', 'How do I volunteer?')}</summary>
-  <p>${tr('Unesi ime, prezime, naselje i e-mail. Uz ponudu se prikazuju ime i prvo slovo prezimena. Ovo je demo bez lozinke ili provjere e-maila. Koristi izmišljene podatke.', 'Enter a first name, last name, area and email. Offers show a first name and last initial. This demo has no password or email verification. Use fictional details.')}</p></details>
+  <p>${tr('Unesi ime, prezime, naselje, e-mail i probnu lozinku od najmanje 8 znakova. Ponovi lozinku. Ako imaš stari račun bez lozinke, u prijavi odaberi „Postavi prvu lozinku“. Koristi izmišljene podatke.', 'Enter a first name, last name, area, email and a test password of at least 8 characters. Confirm the password. Older accounts can use “Set first password” at sign-in. Use fictional details.')}</p></details>
   <details><summary>${tr('Mogu li se povezati s drugim uređajem?', 'Can I connect to another device?')}</summary>
   <p>${tr('Objave i poruke ostaju u ovom pregledniku. Šest probnih objava automatski prihvata odgovore. Ne dogovaraj stvarne susrete. HelpSpot nije za hitne slučajeve.', 'Posts and chats stay in this browser. Six sample posts accept replies automatically. Do not arrange real meetings. HelpSpot is not an emergency service.')}</p></details>`)
 }
@@ -374,12 +374,16 @@ document.addEventListener('click', event => {
 })
 
 // Bez osvježavanja stranice pročitaj polja obrasca i odredi radnju.
-modal.onsubmit = e => {
+modal.onsubmit = async e => {
   e.preventDefault()
   const form = e.target, data = Object.fromEntries(new FormData(form))
-  if (['login', 'register', 'profile'].includes(form.dataset.kind)) {
-    try { submitAccount(form.dataset.kind, data) }
-    catch (error) { alertUser(error.message) }
+  if (['login', 'register', 'setup', 'profile'].includes(form.dataset.kind)) {
+    const button = form.querySelector('button')
+    if (button.disabled) return
+    button.disabled = true
+    try { await submitAccount(form.dataset.kind, data, form) }
+    catch (error) { if (form.isConnected) alertUser(error.message) }
+    finally { button.disabled = false }
     return
   }
   if (data.minutes) data.minutes = Number(data.minutes)

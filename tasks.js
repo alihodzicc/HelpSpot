@@ -70,10 +70,12 @@ function loadBoard() {
   return fresh()
 }
 let board = loadBoard()
+// Stare prijave bez lozinke ne vrijede u novoj verziji.
+const sessionKey = key + '.volunteer'
 function activeId() {
   try {
-    const id = Number(sessionStorage.getItem(key))
-    if (board.accounts.some(a => a.id === id)) return id
+    const id = Number(sessionStorage.getItem(sessionKey))
+    if (board.accounts.some(a => a.id === id && a.passwordHash)) return id
   } catch {}
   return null
 }
@@ -90,8 +92,8 @@ function persist() {
   try {
     localStorage.setItem(key, JSON.stringify(board))
     localStorage.setItem('helpspot.lang',lang)
-    if (user) sessionStorage.setItem(key,String(user))
-    else sessionStorage.removeItem(key)
+    if (user) sessionStorage.setItem(sessionKey,String(user))
+    else sessionStorage.removeItem(sessionKey)
     return true
   } catch {
     return false
@@ -110,7 +112,7 @@ function guard(ok, msg = tr('Ova radnja više nije dostupna.', 'This action is n
 
 function change(data, person, input) {
   const author = data.accounts.find(account => account.id === person)
-  guard(author || person === 'guest')
+  guard(author?.passwordHash || person === 'guest')
   const volunteerOnly = tr('Za volontiranje se prijavi ili kreiraj račun.', 'Sign in or create an account to volunteer.')
   const name = author ? displayName(author) : (input.nickname || '').trim().slice(0, 30)
   const now = Date.now()
