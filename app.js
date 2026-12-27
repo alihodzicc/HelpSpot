@@ -17,7 +17,7 @@ const path = {
 const icon=(name,size=18)=>`<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${path[name]}"/></svg>`
 const opt=(key,label)=>`<option value="${esc(key)}">${esc(label)}</option>`
 const catMenu = () => categories.map(c => opt(c, catName(c))).join('')
-const myTasks = () => visible(board, user)
+const myTasks = () => visible(board, actorId())
 const getTask = id => myTasks().find(t => t.id === Number(id))
 const active=b=>`class="${b?'current':''}" aria-pressed="${b}"`
 
@@ -167,9 +167,9 @@ function showGuide() {
   selected = null
   const sections = [
     [false, tr('Trebam pomoć', 'I need help'),
-      tr('Objavi šta ti treba, u kojem naselju i u koje vrijeme. Možeš i otvoriti zelenu objavu volontera i odabrati „Zatraži pomoć“.', 'Post the task, area and time. You can also open a green volunteer post and choose “Request help”.')],
+      tr('Bez računa objavi šta ti treba, gdje i kada. Ime možeš izostaviti. Na zelenoj objavi volontera možeš odmah odabrati „Zatraži pomoć“.', 'No account needed. Post what you need, where and when. Your name is optional. You can also choose “Request help” on a green volunteer post.')],
     [true, tr('Nudim pomoć', 'I can help'),
-      tr('Otvori ljubičastu objavu i odaberi „Ponudi pomoć“. Ako već znaš kada si slobodan, objavi svoju ponudu.', 'Open a purple request and choose “Offer help”. If you know when you are free, post your availability.')]
+      tr('Odaberi „Postani volonter“ ili se prijavi. Na ljubičastoj objavi odaberi „Ponudi pomoć“ ili objavi vlastitu ponudu.', 'Choose “Volunteer sign-up” or sign in. Select “Offer help” on a purple request or post your own offer.')]
   ]
   const cards=sections.map(([give,title,body])=>`<div class="box ${give?'give':''}"><b>${title}</b><p>${body}</p><button class="${give?'green':'primary'}" data-browse="${give?'need':'give'}">${give?tr('Pogledaj zahtjeve','Browse requests'):tr('Pronađi volontere','Find volunteers')} ${icon('arrow')}</button></div>`).join('')
   const steps = [
@@ -180,14 +180,19 @@ function showGuide() {
   showModal(tr('Kako radi HelpSpot?','How does HelpSpot work?'),cards+`
   <h3>${tr('Nakon odgovora','After a reply')}</h3>
   <ol class="steps">${steps.map(s=>`<li>${s}</li>`).join('')}</ol>
-  <details open><summary>${tr('Kako kreirati račun?', 'How do I create an account?')}</summary>
-  <p>${tr('Unesi ime, prezime, naselje i e-mail. Isti račun može tražiti i nuditi pomoć. Objava prikazuje ime i početno slovo prezimena.', 'Enter your first name, last name, area and email. One account can request and offer help. Posts show your first name and last initial.')}</p>
-  <p>${tr('Ovo je lokalni demo bez lozinke i potvrde e-maila. Koristi izmišljene podatke. Za vježbu kreiraj dva računa u istom pregledniku. Odjavi se putem opcije Odjava i prijavi drugim e-mailom.', 'This local demo uses no password or email verification. Use fictional details. Try two accounts in one browser by signing out and signing in with another email.')}</p></details>
+  <details open><summary>${tr('Gdje su moji zahtjevi kao gosta?', 'Where are my guest requests?')}</summary>
+  <p>${tr('U istom pregledniku otvori „Moje aktivnosti“. Ako si prijavljen kao volonter, prvo se odjavi. Svi koji koriste isti profil preglednika mogu vidjeti zahtjeve i poruke gosta.', 'Open My activity in this browser. If signed in as a volunteer, sign out first. Anyone using this browser profile can see guest requests and messages.')}</p></details>
+  <details><summary>${tr('Kako postati volonter?', 'How do I volunteer?')}</summary>
+  <p>${tr('Unesi ime, prezime, naselje i e-mail. Uz ponudu se prikazuju ime i prvo slovo prezimena. Ovo je demo bez lozinke ili provjere e-maila. Koristi izmišljene podatke.', 'Enter a first name, last name, area and email. Offers show a first name and last initial. This demo has no password or email verification. Use fictional details.')}</p></details>
   <details><summary>${tr('Mogu li se povezati s drugim uređajem?', 'Can I connect to another device?')}</summary>
   <p>${tr('Objave i poruke ostaju u ovom pregledniku. Šest probnih objava automatski prihvata odgovore. Ne dogovaraj stvarne susrete. HelpSpot nije za hitne slučajeve.', 'Posts and chats stay in this browser. Six sample posts accept replies automatically. Do not arrange real meetings. HelpSpot is not an emergency service.')}</p></details>`)
 }
 function authorLabel() {
-  return '<p class="author">'+tr('Objavljuješ kao ', 'Posting as ')+esc(displayName(currentAccount()))+'</p>'
+  const account = currentAccount()
+  if (account) return '<p class="author">'+tr('Objavljuješ kao ', 'Posting as ')+esc(displayName(account))+'</p>'
+  return `<label>${tr('Ime ili nadimak (nije obavezno)', 'Name or nickname (optional)')}
+    <input name="nickname" maxlength="30" autocomplete="off" placeholder="${guestName()}"></label>
+    <p class="note">${tr('Bez registracije. Zahtjev i poruke može vidjeti svako ko kao gost otvori „Moje aktivnosti“ u ovom pregledniku. Koristi izmišljene podatke.', 'No sign-up needed. Anyone using this browser as a guest can see the request and messages in My activity. Use fictional details.')}</p>`
 }
 
 // Isti obrazac služi za zahtjev i ponudu.
@@ -204,7 +209,7 @@ function post(give) {
   <input name="title" required maxlength="65" placeholder="${example}"></label>
   <div class="pair">
   <label>${tr('Kategorija','Category')}<select name="category">${catMenu()}</select></label>
-  <label>${tr('Naselje','Area')}<input name="area" required maxlength="50" value="${esc(currentAccount().area)}"></label></div>
+  <label>${tr('Naselje','Area')}<input name="area" required maxlength="50" value="${esc(currentAccount()?.area || '')}"></label></div>
   <label>${tr('Termin po vremenu u Sarajevu','Date and time in Sarajevo')}
   <input name="when" type="datetime-local" required value="${nextDay()}" min="${localTime(Date.now()+60000)}" max="${localTime(Date.now()+31*24*hour)}"></label>
   <label>${tr('Trajanje','Duration')}<select name="minutes">${[15,20,30,45,60,90].map(n=>opt(n,n+' min')).join('')}</select></label>
@@ -229,6 +234,9 @@ function showTask(id) {
   let body=`<div class="${t.give?'give':''}">${person(t.name,t.give,t.mine?ownMark:'')}
   <p class="note">${catName(t.category)} · ${stateText(t)}</p>${info(t)}
   <p>${esc(t.notes)}</p></div>`
+  if (!user && (t.mine || t.offered)) {
+    body += `<p class="note">${tr('Tvoj zahtjev je u „Moje aktivnosti“. Otvori ga kao gost u istom pregledniku.', 'Find this request in My activity as a guest in this browser.')}</p>`
+  }
   if(t.demo)body+=`<p class="note">${tr('Probna objava · Automatska potvrda, bez stvarnog susreta.','Sample post · Automatic acceptance, no real meeting.')}</p>`
   // Autor bira odgovor. Drugi profil može poslati ili povući svoj odgovor.
   if (t.state === 'Open') {
@@ -242,8 +250,9 @@ function showTask(id) {
         <p>${esc(t.offers[0].intro)}</p>
         <p>${tr('Čeka se potvrda autora objave.','Waiting for the author to accept.')}</p></div>
         ${button('withdraw',tr('Povuci odgovor','Withdraw reply'))}`
-    }else if (!user) {
-      body += button('join',respond(t),t.give?'primary':'green')
+    }else if (!t.give && !user) {
+      body += `<p class="note">${tr('Za ponudu pomoći prijavi se ili kreiraj račun volontera.', 'Sign in or create a volunteer account to offer help.')}</p>`
+      body += button('join',respond(t),'green')
     }else{
       body+=`<form data-kind="offer"><h3>${respond(t)}</h3>${authorLabel()}
       <label>${t.give?tr('Opiši šta ti treba','Describe the help you need'):tr('Kako možeš pomoći?','How can you help?')}
@@ -278,7 +287,7 @@ function showTask(id) {
 
 function act(d) {
   try{
-    const id = change(board, user, d)
+    const id = change(board, actorId(), d)
     const msg = {
       create: tr('Objava je dodana.', 'Post created.'), offer: tr('Odgovor je poslan.', 'Reply sent.'),
       withdraw: tr('Odgovor je povučen.', 'Reply withdrawn.'), accept: tr('Dogovor potvrđen.', 'Match confirmed.'),
@@ -322,11 +331,14 @@ document.addEventListener('click', event => {
   }
   if (d.nav) {
     if (d.nav === 'guide')showGuide()
-    else if (d.nav === 'explore') navigate('explore')
-    else requireAccount(() => navigate(d.nav))
+    else navigate(d.nav)
     return
   }
-  if (d.post) {requireAccount(() => post(d.post === 'give')); return}
+  if (d.post) {
+    if (d.post === 'give') requireVolunteer(() => post(true))
+    else post(false)
+    return
+  }
   if (d.browse) {
     modal.close()
     navigate('explore', d.browse)
@@ -340,10 +352,8 @@ document.addEventListener('click', event => {
     return
   }
   if (d.mark) {
-    requireAccount(() => {
-      const t = getTask(d.mark)
-      if (t) act({id: t.id, action: t.saved?'unsave': 'save'})
-    })
+    const t = getTask(d.mark)
+    if (t) act({id: t.id, action: t.saved?'unsave': 'save'})
     return
   }
   if (d.open) {showTask(Number(d.open)); return}
@@ -354,7 +364,7 @@ document.addEventListener('click', event => {
   }
   if (d.action === 'join') {
     const id = selected
-    requireAccount(() => showTask(id))
+    requireVolunteer(() => showTask(id))
     return
   }
   if (d.action) {

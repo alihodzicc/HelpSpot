@@ -6,15 +6,16 @@ HelpSpot povezuje osobe smanjene pokretljivosti s volonterima u Sarajevu. Korisn
 
 ## Kako isprobati aplikaciju
 
-1. Otvori **Kreiraj račun** i unesi ime, prezime, naselje i e-mail. Za vježbu možeš koristiti Mia Novak, Grbavica i `mia@example.com`.
-2. Odaberi **Trebam pomoć**. Objavi zahtjev za preuzimanje namirnica u budućem terminu. Objavu možeš pronaći u **Moje aktivnosti**.
-3. Odjavi se i u istom pregledniku napravi drugi račun, na primjer Sam Marić, Centar i `sam@example.com`. Pronađi Mijinu objavu i klikni **Ponudi pomoć**.
-4. Prijavi se kao Mia unosom njene e-mail adrese. U **Moje aktivnosti** odaberi objavu, prihvati odgovor i pošalji poruku o mjestu susreta.
-5. Kao Sam odgovori na poruku. Na kraju Mia bira **Potvrdi završetak**.
+Račun je potreban samo za volontiranje. Za demonstraciju koristi izmišljene podatke u dvije kartice istog preglednika.
 
-Možeš koristiti i dvije kartice istog preglednika. U svakoj prijavi drugi račun. Ako otvoriš kopiju postojeće kartice, po potrebi se prvo odjavi u toj kopiji.
+1. U prvoj kartici odaberi **Trebam pomoć**. Ime ili nadimak možeš izostaviti. Unesi zahtjev za preuzimanje namirnica, naselje, termin i ostale detalje. Klikni **Objavi zahtjev**.
+2. U drugoj kartici odaberi **Postani volonter**. Unesi, na primjer, Sam Marić, Centar i `sam@example.com`. Otvori zahtjev iz prve kartice, napiši kako možeš pomoći i klikni **Pošalji ponudu**.
+3. U prvoj kartici kao gost otvori **Moje aktivnosti** i prihvati ponudu. Pošalji volonteru poruku i odgovori iz druge kartice.
+4. Kada je zadatak obavljen, gost bira **Potvrdi završetak**.
 
-Ko god objavi **Nudim pomoć**, preuzima ulogu volontera. Druga osoba bira **Zatraži pomoć**. Šest početnih primjera automatski prihvata odgovor. U stvarnim korisničkim objavama o tome odlučuje autor.
+Ako koristiš samo jednu karticu, odjavi se s računa volontera da se vratiš na aktivnosti gosta. Svi gosti u istom profilu preglednika dijele zahtjeve, poruke i sačuvane objave.
+
+Volonter može objaviti i vlastitu ponudu pomoću **Nudim pomoć**. Gost tada bira **Zatraži pomoć** i šalje opis potrebne pomoći. Volonter prihvata jedan zahtjev. Šest probnih objava automatski prihvata odgovor.
 
 ## Kako radi kod
 
@@ -27,8 +28,8 @@ Ko god objavi **Nudim pomoć**, preuzima ulogu volontera. Druga osoba bira **Zat
 | app.js | Prikaz sadržaja, čitanje obrazaca i reakcije na klikove. |
 | neighborhood.svg | Ilustracija na početnoj stranici. |
 
-- **Račun** dobija svoj broj `id`. Objave se povezuju s vlasnikom preko tog broja. Na kartici se prikazuju ime i prvo slovo prezimena. E-mail se ne kopira u objavu.
-- **Uloga** zavisi od vrste objave. Kada je `give` jednako `true`, autor nudi pomoć. Kada je `false`, autor traži pomoć. Isti račun može imati obje vrste objava.
+- **Identitet** određuje funkcija `actorId()`. Za volontera vraća broj računa, a za gosta oznaku `guest`. Gost se ne dodaje u listu računa. Uz objavu gosta piše nadimak ili „Gost“. Uz objavu volontera se prikazuju ime i prvo slovo prezimena. E-mail se ne kopira u objavu.
+- **Uloga** zavisi od vrste objave. Kada je `give` jednako `true`, autor nudi pomoć. Kada je `false`, autor traži pomoć. Funkcija `change` provjerava da li osoba ima račun prije objave ponude ili odgovora na tuđi zahtjev.
 - **Slanje obrasca** pokreće JavaScript. Za zadatke funkcija `act` poziva `change`, koja provjerava pravila i mijenja podatke. Zatim se osvježava prikaz i čuvaju promjene.
 - **Status** počinje kao `Open`. Autor prihvata jedan odgovor i status postaje `Matched`. Osoba koja je primila pomoć potvrđuje završetak i zadatak postaje `Completed`.
 - **Pretraga** koristi `filter` nad nizom objava. Unos može biti naselje, ime, naslov, opis ili kategorija. Pretraga za Ilidza pronalazi i Ilidža.
@@ -42,4 +43,6 @@ Ovo je demonstracija za nastavu. Koristi izmišljene podatke. Računi, e-mail ad
 
 ## English
 
-HelpSpot is a bilingual classroom demo for requesting and offering everyday assistance. Open the link and select **EN**. Create two fictional accounts in the same browser and use separate tabs or sign out between roles. The post author accepts a reply. The person receiving help confirms completion. Data stays in this browser. The email-only sign-in does not verify identity. No installation is required.
+HelpSpot is a bilingual classroom demo for everyday assistance. Select **EN**. Only volunteers need an account. In one tab, choose **I need help** and post a guest request. A name is optional. In another tab of the same browser, choose **Volunteer sign-up** and reply to that request. Return to **My activity** as a guest, accept the offer, chat and confirm completion. Guests can also request help directly from a volunteer's offer.
+
+Use fictional details. Email-only sign-in does not verify identity. Everyone using the same browser profile shares one guest history. Accounts, posts and messages do not sync across browsers or devices.

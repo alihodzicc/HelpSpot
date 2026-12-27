@@ -18,8 +18,8 @@ function accountNote(login) {
 
 // Po prijavi nastavljamo od dugmeta na koje je gost kliknuo.
 let pending = null
-function requireAccount(next) {
-  if (user) {
+function requireVolunteer(next) {
+  if (currentAccount()) {
     next()
   } else {
     pending = next
@@ -77,7 +77,7 @@ function logout() {
   $('#content').textContent = ''
   $('#status').textContent = ''
   navigate('explore')
-  save(tr('Odjava uspješna.', 'Signed out.'))
+  save(tr('Odjavljen je račun volontera. Sada si gost.', 'Signed out. You are now a guest.'))
 }
 
 // Brisanje jednog računa ne briše objave drugih ljudi.
@@ -103,10 +103,10 @@ function displayName(profile) {
 }
 function profileBar() {
   if (!user) return `
-    <span class="note">${tr('Lokalni demo · Prijavi se za objave i poruke.','Local demo · Sign in to post and send messages.')}</span>
+    <span class="note">${tr('Lokalni demo · Račun je potreban samo volonterima.','Local demo · Only volunteers need an account.')}</span>
     <div class="row">
-      <button data-account="login" class="outline">${tr('Prijava','Sign in')}</button>
-      <button data-account="register" class="primary">${tr('Kreiraj račun','Create account')}</button>
+      <button data-account="login" class="outline">${tr('Prijava volontera','Volunteer sign-in')}</button>
+      <button data-account="register" class="primary">${tr('Postani volonter','Volunteer sign-up')}</button>
     </div>`
   const person = currentAccount()
   return `<div class="identity">
@@ -123,8 +123,8 @@ function accountDialog(page) {
   const register = page === 'register'
   const login = page === 'login'
   const profile = currentAccount() || {}
-  const title = register ? tr('Kreiraj račun','Create account') : login ? tr('Prijava','Sign in') : tr('Moj račun','My account')
-  const submit = register ? title : login ? tr('Prijavi se','Sign in') : tr('Sačuvaj izmjene','Save changes')
+  const title = register ? tr('Kreiraj račun volontera','Create a volunteer account') : login ? tr('Prijava volontera','Volunteer sign-in') : tr('Moj račun','My account')
+  const submit = register ? tr('Kreiraj račun','Create account') : login ? tr('Prijavi se','Sign in') : tr('Sačuvaj izmjene','Save changes')
   const details = `
     <div class="pair">
       <label>${tr('Ime','First name')}<input name="first" required maxlength="30" autocomplete="given-name" value="${esc(profile.first||'')}"></label>

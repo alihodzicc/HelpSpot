@@ -78,6 +78,10 @@ function activeId() {
   return null
 }
 let user = activeId()
+
+// Jedan gost po lokalnoj ploči. Ne upisujemo ga u listu računa.
+const actorId = () => user ?? 'guest'
+const guestName = () => tr('Gost', 'Guest')
 try {
   if (localStorage.getItem('helpspot.lang') === 'en') lang = 'en'
 } catch {}
@@ -106,8 +110,9 @@ function guard(ok, msg = tr('Ova radnja više nije dostupna.', 'This action is n
 
 function change(data, person, input) {
   const author = data.accounts.find(account => account.id === person)
-  guard(author, tr('Potrebna je prijava.', 'Please sign in.'))
-  const name = displayName(author)
+  guard(author || person === 'guest')
+  const volunteerOnly = tr('Za volontiranje se prijavi ili kreiraj račun.', 'Sign in or create an account to volunteer.')
+  const name = author ? displayName(author) : (input.nickname || '').trim().slice(0, 30)
   const now = Date.now()
   const field = (k, max) => {
     const v = input[k]
@@ -116,6 +121,7 @@ function change(data, person, input) {
   }
   // Nova objava još nema odgovora ni poruka.
   if (input.action === 'create') {
+    if (input.give) guard(author, volunteerOnly)
     const due = toTimestamp(field('when', 16))
     guard(due>now && due<=now+31*24*hour, tr('Odaberi budući termin unutar 31 dana po vremenu u Sarajevu.', 'Choose a future Sarajevo time within 31 days.'))
     guard(categories.includes(input.category) && [15, 20, 30, 45, 60, 90].includes(input.minutes))
@@ -139,6 +145,8 @@ function change(data, person, input) {
     break
   case 'unsave': task.saved = task.saved.filter(x => x !== person); break
   case 'offer': {
+    // Odgovor na zahtjev je ponuda pomoći, pa mora doći od volontera.
+    if (!task.give) guard(author, volunteerOnly)
     guard(open && !mine && !reply)
     const intro = field('intro', 220)
     task.offers.push({id: data.next++, user: person, name, intro})
@@ -195,9 +203,9 @@ function visible(data, person) {
     const state = task.state === 'Open' && task.due<=Date.now()?'Expired': task.state
     if (!mine && !offered && state !== 'Open') continue
     const {id, name, category, area, due, minutes, give} = task
-    list.push({id, name, category, area, due, minutes, give, mine, offered, state,
+    list.push({id, name: name || guestName(), category, area, due, minutes, give, mine, offered, state,
       title: localized(task.title), notes: localized(task.notes), demo: task.owner === 'sample', saved: task.saved.includes(person),
-      offers: task.offers.filter(o => mine || o.user === person).map(({id, name, intro}) => ({id, name, intro})),
+      offers: task.offers.filter(o => mine || o.user === person).map(({id, name, intro}) => ({id, name: name || guestName(), intro})),
       messages: state === 'Matched'?task.messages.map(m => ({mine: m.user === person, body: localized(m.body)})): []})
   }
   return list
