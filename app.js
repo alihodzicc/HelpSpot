@@ -7,21 +7,16 @@ const path = {
   search: 'M17 10a7 7 0 1 1-14 0a7 7 0 1 1 14 0m-2 5 6 6',
   pin: 'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0m-5 0a3 3 0 1 1-6 0a3 3 0 1 1 6 0',
   grid: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
-  sort: 'M7 3v18m-4-4 4 4 4-4M17 21V3m-4 4 4-4 4 4',
   heart: 'M12 21 4 13C-3 6 6-1 12 6 18-1 27 6 20 13Z',
   activity: 'M8 5H5v16h14V5h-3M8 3h8v4H8zM8 12h8M8 16h6',
   help: 'M22 12a10 10 0 1 1-20 0a10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 3q-1 .5-1 2m0 3h.01',
   calendar: 'M4 5h16v16H4zM4 10h16M8 3v4m8-4v4M8 14h2m4 0h2M8 17h2',
   plus: 'M12 5v14M5 12h14', close: 'M5 5l14 14M19 5 5 19',
-  swap: 'M3 7h18l-4-4M21 17H3l4 4',
   arrow: 'M4 12h16m-6-6 6 6-6 6'
 }
 const icon=(name,size=18)=>`<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${path[name]}"/></svg>`
 const opt=(key,label)=>`<option value="${esc(key)}">${esc(label)}</option>`
-const areasMenu = () => areas.map(a => opt(a, a)).join('')
 const catMenu = () => categories.map(c => opt(c, catName(c))).join('')
-const mineName = () => esc(board.names[user])
-const opposite = () => user === 'A'?'B': 'A'
 const myTasks = () => visible(board, user)
 const getTask = id => myTasks().find(t => t.id === Number(id))
 const active=b=>`class="${b?'current':''}" aria-pressed="${b}"`
@@ -56,8 +51,7 @@ function updateLabels() {
     b.classList.toggle('current', b.dataset.lang === lang)
     b.setAttribute('aria-pressed', String(b.dataset.lang === lang))
   })
-  $('#profiles').innerHTML=`<span class="note">${tr('Demo · Podaci ostaju u ovom pregledniku.','Demo · Data stays in this browser.')}</span>
-  <div class="row"><b>${tr('Profil','Profile')} ${user} · ${mineName()}</b><button data-switch class="outline">${icon('swap')}${tr('Pređi na','Switch to')} ${opposite()}</button></div>`
+  $('#profiles').innerHTML = profileBar()
   $('#hero').hidden = tab !== 'explore'
   $('#welcome').innerHTML=`<div class="row place">${icon('pin')} Sarajevo, BiH</div>
   <h1>${tr('Pomoć u <em>komšiluku.</em>','Help <em>close to home.</em>')}</h1>
@@ -67,21 +61,11 @@ function updateLabels() {
   $('#title').textContent = tab === 'explore'?tr('Objave u blizini', 'Nearby posts'): l[tab]
   $('#types').innerHTML=['all','need','give'].map(k=>`<button data-type="${k}" ${active(filter===k)}>${l[k]}</button>`).join('')
   const input = $('#search')
-  input.placeholder = tr('Pretraži objave…', 'Search posts…')
+  input.placeholder = tr('Naselje, usluga ili ime…', 'Area, task or name…')
   input.setAttribute('aria-label', input.placeholder)
-  for (const [id, label, html] of [
-    ['area', tr('Naselje', 'Area'), opt('', tr('Sva naselja', 'All areas'))+areasMenu()],
-    ['category', tr('Kategorija', 'Category'), opt('', tr('Sve kategorije', 'All categories'))+catMenu()],
-    ['sort', tr('Redoslijed', 'Sort by'), opt('', tr('Najnovije', 'Newest first'))+opt('soon', tr('Najskorije', 'Soonest first'))]
-  ]) {
-    const select = $('#'+id), old = select.value
-    select.innerHTML = html
-    select.value = old
-    select.setAttribute('aria-label', label)
-  }
   $('#close').innerHTML = icon('close', 22)
   $('#close').setAttribute('aria-label', tr('Zatvori', 'Close'))
-  $('#links').innerHTML=`<button data-nav="guide">${l.guide}</button><button data-reset>${tr('Vrati početne podatke','Reset demo')}</button>`
+  $('#links').innerHTML = '<button data-nav="guide">'+l.guide+'</button>'
 }
 
 function person(name, give, extra = '') {
@@ -140,20 +124,17 @@ const normalize = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]
 // Kombinujemo filtere i pretragu, zatim za svaku objavu pravimo karticu.
 
 function renderList() {
-  const q = normalize($('#search').value.trim()), area = $('#area').value, category = $('#category').value
+  const q = normalize($('#search').value.trim())
   const tasks = myTasks().filter(t => {
     if (tab === 'activity' && !t.mine && !t.offered) return false
     if (tab !== 'activity' && t.state !== 'Open') return false
     if (tab === 'saved' && !t.saved) return false
     if (filter === 'give' && !t.give) return false
     if (filter === 'need' && t.give) return false
-    if (area && t.area !== area) return false
-    if (category && t.category !== category) return false
     return normalize([t.name, t.title, t.notes, t.area, catName(t.category)].join(' ')).includes(q)
   })
-  if ($('#sort').value === 'soon') tasks.sort((a, b) => a.due-b.due)
   $('#count').textContent = tasks.length
-  const filtered = q || area || category || filter !== 'all'
+  const filtered = q || filter !== 'all'
   let hint = tr('Sačuvaj objavu klikom na srce.', 'Tap a heart to save a post.')
   if (tab === 'activity') hint = tr('Ovdje ćeš vidjeti svoje objave i odgovore.', 'Your posts and replies will appear here.')
   if (filtered) hint = tr('Nema objava za ove filtere.', 'No posts match your filters.')
@@ -165,7 +146,7 @@ function render() {updateLabels(); renderList()}
 function navigate(next, kind = 'all') {
   tab = next
   filter = kind
-  for (const id of ['search', 'area', 'category', 'sort'])$('#'+id).value = ''
+  $('#search').value = ''
   render()
 }
 
@@ -199,12 +180,15 @@ function showGuide() {
   showModal(tr('Kako radi HelpSpot?','How does HelpSpot work?'),cards+`
   <h3>${tr('Nakon odgovora','After a reply')}</h3>
   <ol class="steps">${steps.map(s=>`<li>${s}</li>`).join('')}</ol>
-  <details open><summary>${tr('Kako isprobati obje uloge?','How can I try both roles?')}</summary>
-  <p>${tr('Na istom uređaju objavi zahtjev kao profil A. Pređi na B i ponudi pomoć. Vrati se na A i prihvati ponudu u „Moje aktivnosti“. Profil može i tražiti i nuditi pomoć.','On this device post a request as A. Switch to B and offer help. Switch back to A and accept in My activity. Each profile can request and offer help.')}</p>
-  <p>${tr('Šest primjera s početne stranice automatski prihvata odgovor. Podaci su lokalni i ne šalju se drugim uređajima.','The six sample posts accept automatically. Data stays in this browser and is not shared with other devices.')}</p></details>
-  <details><summary>${tr('Sigurnost i privatnost','Safety and privacy')}</summary><p>${tr('Ovo je demonstracija. Koristi izmišljene podatke. Profili nisu provjereni. Osobe s pristupom ovom pregledniku mogu mijenjati profil. HelpSpot nije za hitne slučajeve ni medicinsku njegu.','This is a demonstration. Use fictional data. Profiles are unverified. Anyone with this browser can switch profiles. HelpSpot is unsuitable for emergencies or medical care.')}</p></details>`)
+  <details open><summary>${tr('Kako kreirati račun?', 'How do I create an account?')}</summary>
+  <p>${tr('Unesi ime, prezime, naselje i e-mail. Isti račun može tražiti i nuditi pomoć. Objava prikazuje ime i početno slovo prezimena.', 'Enter your first name, last name, area and email. One account can request and offer help. Posts show your first name and last initial.')}</p>
+  <p>${tr('Ovo je lokalni demo bez lozinke i potvrde e-maila. Koristi izmišljene podatke. Za vježbu kreiraj dva računa u istom pregledniku. Odjavi se putem opcije Odjava i prijavi drugim e-mailom.', 'This local demo uses no password or email verification. Use fictional details. Try two accounts in one browser by signing out and signing in with another email.')}</p></details>
+  <details><summary>${tr('Mogu li se povezati s drugim uređajem?', 'Can I connect to another device?')}</summary>
+  <p>${tr('Objave i poruke ostaju u ovom pregledniku. Šest probnih objava automatski prihvata odgovore. Ne dogovaraj stvarne susrete. HelpSpot nije za hitne slučajeve.', 'Posts and chats stay in this browser. Six sample posts accept replies automatically. Do not arrange real meetings. HelpSpot is not an emergency service.')}</p></details>`)
 }
-const nameField=()=>`<label>${tr('Ime ili nadimak','First name or nickname')} · ${tr('profil','profile')} ${user}<input name="name" maxlength="30" required value="${mineName()}"></label>`
+function authorLabel() {
+  return '<p class="author">'+tr('Objavljuješ kao ', 'Posting as ')+esc(displayName(currentAccount()))+'</p>'
+}
 
 // Isti obrazac služi za zahtjev i ponudu.
 
@@ -215,12 +199,12 @@ function post(give) {
   const example = give?tr('Mogu ponijeti namirnice', 'I can carry shopping bags'): tr('Pomoć s namirnicama', 'Help with groceries')
   showModal(title,`<div class="box ${give?'give':''}">${subtitle}</div>
   <form data-kind="create" data-give="${give}">
-  ${nameField()}
+  ${authorLabel()}
   <label>${give?tr('Kako možeš pomoći?','What help can you offer?'):tr('Za šta ti treba pomoć?','What do you need help with?')}
   <input name="title" required maxlength="65" placeholder="${example}"></label>
   <div class="pair">
   <label>${tr('Kategorija','Category')}<select name="category">${catMenu()}</select></label>
-  <label>${tr('Naselje','Area')}<select name="area">${areasMenu()}</select></label></div>
+  <label>${tr('Naselje','Area')}<input name="area" required maxlength="50" value="${esc(currentAccount().area)}"></label></div>
   <label>${tr('Termin po vremenu u Sarajevu','Date and time in Sarajevo')}
   <input name="when" type="datetime-local" required value="${nextDay()}" min="${localTime(Date.now()+60000)}" max="${localTime(Date.now()+31*24*hour)}"></label>
   <label>${tr('Trajanje','Duration')}<select name="minutes">${[15,20,30,45,60,90].map(n=>opt(n,n+' min')).join('')}</select></label>
@@ -229,12 +213,16 @@ function post(give) {
   <button class="${give?'green':'primary'}">${give?tr('Objavi ponudu','Post offer'):tr('Objavi zahtjev','Post request')}</button></form>`)
 }
 
+function chatMessages(t) {
+  const contact = t.offers[0]
+  return t.messages.map(m=>`<div class="box ${m.mine?'give':''}"><b>${m.mine?tr('Ti','You'):esc(t.mine?contact.name:t.name)}</b><p>${esc(m.body)}</p></div>`).join('')
+}
+
 function showTask(id) {
   const t = getTask(id)
   if (!t) {modal.close(); alertUser(tr('Objava više nije dostupna.', 'Post is no longer available.')); return}
   selected = t.id
   const button=(action,title,cls='outline',offer=0)=>`<button data-action="${action}" class="${cls}" data-offer="${offer}">${title}</button>`
-  const otherProfile=`<button data-switch data-reopen="${t.id}" class="soft">${icon('swap')}${tr('Pogledaj kao profil','View as profile')} ${opposite()}</button>`
   const requester = t.mine ? !t.give: t.give
   const closed = ['Completed', 'Expired', 'Canceled'].includes(t.state)
   const ownMark = tr(' (ti)', ' (you)')
@@ -246,16 +234,18 @@ function showTask(id) {
   if (t.state === 'Open') {
     if (t.mine) {
       body+=`<h3>${t.give?tr('Ko traži tvoju pomoć?','Who needs your help?'):tr('Ko nudi pomoć?','Who can help?')}</h3>`
-      if(!t.offers.length)body+=`<p>${tr('Još nema odgovora. Pređi na drugi profil da isprobaš drugu ulogu.','No replies yet. Switch profiles to try the other role.')}</p>${otherProfile}`
+      if(!t.offers.length)body+=`<p>${tr('Još nema odgovora. Ovdje ćeš vidjeti ko se javio na objavu.','No replies yet. Replies to your post will appear here.')}</p>`
       for(const o of t.offers)body+=`<div class="box ${t.give?'':'give'}">${person(o.name,!t.give)}
         <p>${esc(o.intro)}</p>${button('accept',t.give?tr('Prihvati zahtjev','Accept request'):tr('Prihvati ponudu','Accept offer'),'primary',o.id)}</div>`
     }else if (t.offered) {
       body+=`<div class="box ${t.give?'':'give'}">${person(t.offers[0].name,!t.give,ownMark)}
         <p>${esc(t.offers[0].intro)}</p>
         <p>${tr('Čeka se potvrda autora objave.','Waiting for the author to accept.')}</p></div>
-        ${otherProfile}${button('withdraw',tr('Povuci odgovor','Withdraw reply'))}`
+        ${button('withdraw',tr('Povuci odgovor','Withdraw reply'))}`
+    }else if (!user) {
+      body += button('join',respond(t),t.give?'primary':'green')
     }else{
-      body+=`<form data-kind="offer"><h3>${respond(t)}</h3>${nameField()}
+      body+=`<form data-kind="offer"><h3>${respond(t)}</h3>${authorLabel()}
       <label>${t.give?tr('Opiši šta ti treba','Describe the help you need'):tr('Kako možeš pomoći?','How can you help?')}
         <textarea name="intro" maxlength="220" required placeholder="${t.give?tr('Npr. treba mi pomoć s dvije kutije.','For example, I need help with two boxes.'):tr('Npr. slobodan sam u tom terminu.','For example, I am free at that time.')}"></textarea></label>
         <button class="${t.give?'primary':'green'}">${t.give?tr('Pošalji zahtjev','Send request'):tr('Pošalji ponudu','Send offer')}</button></form>`
@@ -268,10 +258,9 @@ function showTask(id) {
     if (t.state === 'Matched') {
       body+=`<h3>${tr('Razgovor','Chat')} · ${esc(t.mine?contact.name:t.name)}</h3>
       <p class="note">${tr('Dogovorite pristupačno javno mjesto. Koristite samo probne podatke.','Agree on an accessible public meeting point. Use fictional details only.')}</p>
-      <div id="chat" role="log">${t.messages.map(m=>`<div class="box ${m.mine?'give':''}"><b>${m.mine?tr('Ti','You'):esc(t.mine?contact.name:t.name)}</b><p>${esc(m.body)}</p></div>`).join('')}</div>
+      <div id="chat" role="log">${chatMessages(t)}</div>
       <form data-kind="message"><input type="hidden" name="match" value="${contact.id}"><label>${tr('Poruka','Message')}<input name="body" maxlength="400" required autocomplete="off"></label>
       <button class="primary">${tr('Pošalji poruku','Send message')}</button></form>`
-      if (!t.demo) body += otherProfile
       if (requester || t.demo) body += button('finish', tr('Potvrdi završetak', 'Confirm completion'))
       else body+=`<p class="note">${tr('Osoba koja prima pomoć potvrđuje završetak zadatka.','The person receiving help confirms completion.')}</p>`
       if (!t.mine) body += button('leave', tr('Odustani od dogovora', 'Leave match'))
@@ -313,24 +302,18 @@ function act(d) {
   }catch(err) {alertUser(err.message)}
 }
 
-function switchProfile(id) {
-  user = opposite()
-  modal.close()
-  navigate(id && getTask(id)?.mine?'activity': 'explore')
-  if (id && getTask(id)) {
-    const current = getTask(id)
-    if (!current.mine && current.state === 'Matched')navigate('activity')
-    showTask(id)
-  }
-  save(tr('Aktivni profil: ', 'Current profile: ')+user+' · '+board.names[user])
-}
-
 // Jedan listener obrađuje i dugmad koja su nastala poslije učitavanja stranice.
 document.addEventListener('click', event => {
   const b = event.target.closest('button')
   if (!b) return
   const d = b.dataset
-  if (b.id === 'close') {modal.close(); return}
+  if (b.id === 'close') {pending = null; modal.close(); return}
+  if (d.account) {
+    if (d.account === 'logout') logout()
+    else if (d.account === 'delete') deleteAccount()
+    else accountDialog(d.account)
+    return
+  }
   if (d.lang) {
     lang = d.lang
     render()
@@ -339,10 +322,11 @@ document.addEventListener('click', event => {
   }
   if (d.nav) {
     if (d.nav === 'guide')showGuide()
-    else{navigate(d.nav); document.querySelector('[data-nav="'+d.nav+'"]')?.focus({preventScroll: true})}
+    else if (d.nav === 'explore') navigate('explore')
+    else requireAccount(() => navigate(d.nav))
     return
   }
-  if (d.post) {post(d.post === 'give'); return}
+  if (d.post) {requireAccount(() => post(d.post === 'give')); return}
   if (d.browse) {
     modal.close()
     navigate('explore', d.browse)
@@ -356,24 +340,21 @@ document.addEventListener('click', event => {
     return
   }
   if (d.mark) {
-    const t = getTask(d.mark)
-    if (t) act({id: t.id, action: t.saved?'unsave': 'save'})
+    requireAccount(() => {
+      const t = getTask(d.mark)
+      if (t) act({id: t.id, action: t.saved?'unsave': 'save'})
+    })
     return
   }
   if (d.open) {showTask(Number(d.open)); return}
-  if ('switch' in d) {switchProfile(Number(d.reopen)); return}
   if ('clear' in d) {
-    const filtered = $('#search').value || $('#area').value || $('#category').value || filter !== 'all'
+    const filtered = $('#search').value || filter !== 'all'
     navigate(filtered ? tab: 'explore')
     return
   }
-  if ('reset' in d) {
-    if (confirm(tr('Obrisati sve probne objave i poruke oba profila na ovom uređaju?', 'Clear demo posts and messages for both profiles on this device?'))) {
-      board = fresh()
-      user = 'A'
-      navigate('explore')
-      save(tr('Početni podaci su vraćeni.', 'Demo restored.'))
-    }
+  if (d.action === 'join') {
+    const id = selected
+    requireAccount(() => showTask(id))
     return
   }
   if (d.action) {
@@ -386,6 +367,11 @@ document.addEventListener('click', event => {
 modal.onsubmit = e => {
   e.preventDefault()
   const form = e.target, data = Object.fromEntries(new FormData(form))
+  if (['login', 'register', 'profile'].includes(form.dataset.kind)) {
+    try { submitAccount(form.dataset.kind, data) }
+    catch (error) { alertUser(error.message) }
+    return
+  }
   if (data.minutes) data.minutes = Number(data.minutes)
   if (data.match) data.match = Number(data.match)
   act({...data, action: form.dataset.kind, give: form.dataset.give === 'true', id: selected})
@@ -394,7 +380,30 @@ modal.onsubmit = e => {
 // Početno učitavanje i pretraga.
 for (const item of document.querySelectorAll('[data-icon]'))item.innerHTML = icon(item.dataset.icon)
 $('#search').oninput = renderList
-for (const id of ['area', 'category', 'sort'])$('#'+id).onchange = renderList
+modal.oncancel = () => { pending = null }
+modal.onclose = () => {
+  if (modal.open) return
+  pending = null
+  selected = null
+  $('#content').textContent = ''
+}
+
+// Svaka kartica ima svoj prijavljeni račun, ali dijele iste objave.
+window.addEventListener('storage', event => {
+  if (event.key !== key) return
+  board = loadBoard()
+  if (user && !currentAccount()) { logout(); return }
+  render()
+  if (!modal.open || !selected) return
+  const task = getTask(selected)
+  const chat = $('#chat')
+  if (chat && task?.state === 'Matched') {
+    chat.innerHTML = chatMessages(task)
+    chat.scrollTop = chat.scrollHeight
+  } else if (!$('#content textarea') || !task || task.state !== 'Open') {
+    showTask(selected)
+  }
+})
 refreshSamples()
 render()
 save()

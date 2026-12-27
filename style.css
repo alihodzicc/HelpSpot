@@ -59,7 +59,7 @@ header {
   background: white;
   border-bottom: 1px solid var(--line);
 }
-.bar,.row,.spread,nav,.actions,.identity,.pill,.meta,.switch,.language,.tools {
+.bar,.row,.spread,nav,.actions,.identity,.pill,.meta,.language,.search {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -93,19 +93,19 @@ nav button.current,.soft {
   background: var(--lilac);
   color: #4c278c;
 }
-.language,.switch {
+.language {
   border-radius: 30px;
   padding: 3px;
   background: #f0edf5;
   gap: 2px;
 }
-.language button,.switch button {
+.language button {
   font-size: 14px;
   background: transparent;
   min-height: 38px;
   padding: 6px 12px;
 }
-.language .current,.switch .current {
+.language .current {
   background: white;
   color: var(--purple);
   box-shadow: 0 1px 4px #3424511a;
@@ -121,27 +121,27 @@ nav button.current,.soft {
 .outline {
   border-color: #cbc3d8;
 }
-.demo {
+.account-bar {
   flex-wrap: wrap;
   font-size: 14px;
   gap: 12px;
   color: var(--muted);
   margin: 12px 0;
 }
-.demo .row {
+.account-bar .row {
   gap: 7px;
 }
-.demo b {
+.account-bar b {
   color: var(--ink);
   overflow-wrap: anywhere;
 }
-.demo button {
+.account-bar button {
   flex: none;
 }
 article .note {
   margin-bottom: 12px;
 }
-.demo button {
+.account-bar button {
   font-size: 14px;
 }
 .hero {
@@ -222,28 +222,6 @@ h3 {
 }
 .tabs button {
   border-color: var(--line);
-}
-.tools {
-  display: grid;
-  grid-template-columns: 1.6fr 1fr 1fr .93fr;
-  margin-bottom: 20px;
-}
-.tools label {
-  display: flex;
-  align-items: center;
-  border: 1px solid #dcd6e6;
-  background: white;
-  border-radius: 14px;
-  gap: 8px;
-  padding: 0 12px;
-  color: var(--muted);
-}
-.tools select,.tools input {
-  width: 100%;
-  border: 0;
-  background: transparent;
-  font-size: 15px;
-  height: 47px;
 }
 #list {
   display: grid;
@@ -528,9 +506,6 @@ nav button {
 nav svg {
   display: none;
 }
-.tools {
-  grid-template-columns: 1fr 1fr;
-}
 .actions button {
   padding: 11px 14px;
   font-size: 15px;
@@ -579,15 +554,15 @@ nav {
 #heading {
   margin-top: 23px;
 }
-.demo {
+.account-bar {
   flex-wrap: wrap;
   gap: 6px;
   margin: 9px 0;
 }
-.demo .note {
+.account-bar .note {
   font-size: 13px;
 }
-.demo .row {
+.account-bar .row {
   justify-content: space-between;
   width: 100%;
 }
@@ -599,20 +574,6 @@ nav {
   white-space: nowrap;
   font-size: 14px;
   padding: 8px 7px;
-}
-.tools {
-  gap: 8px;
-}
-.tools label {
-  padding: 0 7px;
-  gap: 4px;
-}
-.tools select,.tools input {
-  font-size: 16px;
-  height: 44px;
-}
-.tools svg {
-  width: 16px;
 }
 #list {
   gap: 14px;
@@ -654,7 +615,7 @@ nav button {
   flex: 1;
   line-height: 1.18;
 }
-.demo b {
+.account-bar b {
   font-size: 14px;
 }
 dialog {
@@ -667,7 +628,7 @@ dialog {
 
 /* Manji ekrani */
 @media(max-width:410px){
-.actions svg,.tools svg {
+.actions svg {
   display: none;
 }
 .hero h1 {
@@ -680,10 +641,7 @@ nav button {
 .tabs button {
   font-size: 13px;
 }
-.tools select {
-  font-size: 14px;
-}
-.demo button {
+.account-bar button {
   padding: 7px 10px;
 }
 article {
@@ -705,4 +663,42 @@ article {
 .hero h1 {
   font-size: 28px;
 }
+}
+
+.account-bar .identity { flex: 1; min-width: 150px; overflow-wrap:anywhere; }
+.account-bar .avatar { width: 38px; height: 38px; }
+.account-bar .row { flex-wrap: wrap; }
+.remove { color: #942037; }
+form .author { margin: 12px 0; color: var(--muted); }
+@media (max-width: 775px) {
+  .account-bar .row { width: auto; }
+  .account-bar > .note { width: 100%; text-align: center; }
+  .account-bar > .note + .row { width: 100%; justify-content: center; }
+}
+@media (max-width: 450px) {
+  .account-bar .identity { min-width: 90px; }
+  .account-bar .avatar { display:none; }
+  .account-bar .row button { padding: 7px 9px; }
+}
+
+.search {
+  margin: 0 0 0 auto;
+  border-bottom: 1px solid #b5abc6;
+  color: var(--muted);
+  width: min(28vw, 315px);
+}
+.search input {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  font-size: 16px;
+}
+.search:focus-within { border-color: var(--purple); }
+#heading { gap: 18px; }
+@media (max-width: 1000px) {
+  .search { order: 3; width: 100%; }
+  #heading { gap: 10px; }
+}
+@media (max-width: 775px) {
+  .search { order: 0; width: 100%; }
 }

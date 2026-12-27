@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#5936a4">
 <meta name="description" content="HelpSpot Sarajevo • Besplatna pomoć u komšiluku. Find and offer free everyday help nearby.">
 <title>HelpSpot Sarajevo</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <header>
@@ -23,7 +23,7 @@
   </div>
 </header>
 <main class="main">
-  <div id="profiles" class="demo spread"></div>
+  <div id="profiles" class="account-bar spread"></div>
   <section id="hero" class="hero">
     <div id="welcome"></div>
     <img src="neighborhood.svg" alt="" class="art" width="320" height="215">
@@ -34,13 +34,10 @@
         <h2 id="title"></h2>
         <span class="count" id="count" aria-live="polite"></span>
       </div>
+      <label class="search">
+        <span data-icon="search"></span><input type="search" id="search">
+      </label>
       <div class="tabs" id="types"></div>
-    </div>
-    <div class="tools">
-      <label><span data-icon="search"></span><input type="search" id="search"></label>
-      <label><span data-icon="pin"></span><select id="area"></select></label>
-      <label><span data-icon="grid"></span><select id="category"></select></label>
-      <label><span data-icon="sort"></span><select id="sort"></select></label>
     </div>
     <div id="list"></div>
   </section>
@@ -56,7 +53,8 @@
 <div id="status" role="status"></div>
 
 <!-- Prvo učitaj podatke i pravila, zatim prikaz i dugmad. -->
-<script src="tasks.js"></script>
-<script src="app.js"></script>
+<script src="tasks.js?v=4"></script>
+<script src="accounts.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

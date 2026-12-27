@@ -6,7 +6,7 @@ const esc = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt
 const areas = ['Centar', 'Stari Grad', 'Novo Sarajevo', 'Novi Grad', 'Ilidža']
 const categories = ['Groceries', 'Carrying', 'Errands', 'Other']
 const hour = 3600000
-const key = 'helpspot.demo.3'
+const key = 'helpspot.accounts.1'
 let lang = 'bs'
 
 // Prvi argument je bosanski, drugi engleski. Korisničke poruke ne prevodimo.
@@ -59,31 +59,39 @@ function fresh() {
     id: i+1, owner: 'sample', name, give, title, notes, category: categories[cat], area: areas[area],
     minutes, due: sampleTime(i), state: 'Open', offers: [], messages: [], saved: []
   }))
-  return {tasks, next: 7, names: {A: 'Mia', B: 'Sam'}}
+  return {tasks, accounts: [], next: 7}
 }
 
-function loadState() {
-  try{
-    const current = JSON.parse(localStorage.getItem(key))
-    if (current?.board?.tasks && current.board.names) return current
-    // Sačuvaj korisničke objave iz prethodne verzije.
-    const old = JSON.parse(localStorage.getItem('helpspot.demo.2'))
-    if (old?.board?.tasks) {
-      const board = fresh()
-      board.tasks.unshift(...old.board.tasks.filter(t => t.owner !== 'sample').map(t => ({...t, give: false})))
-      board.next = Math.max(7, old.board.next || 7)
-      return {board, user: old.user}
-    }
-  }catch{}
-  return {board: fresh(), user: 'A'}
+function loadBoard() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(key))
+    if (saved?.accounts && saved.tasks) return saved
+  } catch {}
+  return fresh()
 }
-const savedState = loadState()
-let board = savedState.board, user = savedState.user === 'B'?'B': 'A'
-lang = savedState.lang === 'en'?'en': 'bs'
+let board = loadBoard()
+function activeId() {
+  try {
+    const id = Number(sessionStorage.getItem(key))
+    if (board.accounts.some(a => a.id === id)) return id
+  } catch {}
+  return null
+}
+let user = activeId()
+try {
+  if (localStorage.getItem('helpspot.lang') === 'en') lang = 'en'
+} catch {}
 
 function persist() {
-  try{localStorage.setItem(key, JSON.stringify({board, user, lang})); return true}
-  catch{return false}
+  try {
+    localStorage.setItem(key, JSON.stringify(board))
+    localStorage.setItem('helpspot.lang',lang)
+    if (user) sessionStorage.setItem(key,String(user))
+    else sessionStorage.removeItem(key)
+    return true
+  } catch {
+    return false
+  }
 }
 
 function refreshSamples() {
@@ -97,6 +105,9 @@ function guard(ok, msg = tr('Ova radnja više nije dostupna.', 'This action is n
 // Jedino ova funkcija mijenja objave. Svaka radnja ima svoje uslove.
 
 function change(data, person, input) {
+  const author = data.accounts.find(account => account.id === person)
+  guard(author, tr('Potrebna je prijava.', 'Please sign in.'))
+  const name = displayName(author)
   const now = Date.now()
   const field = (k, max) => {
     const v = input[k]
@@ -107,11 +118,10 @@ function change(data, person, input) {
   if (input.action === 'create') {
     const due = toTimestamp(field('when', 16))
     guard(due>now && due<=now+31*24*hour, tr('Odaberi budući termin unutar 31 dana po vremenu u Sarajevu.', 'Choose a future Sarajevo time within 31 days.'))
-    guard(categories.includes(input.category) && areas.includes(input.area) && [15, 20, 30, 45, 60, 90].includes(input.minutes))
-    const name = field('name', 30), title = field('title', 65), notes = field('notes', 400)
-    const entry = {id: data.next++, owner: person, give: input.give === true, name, title, notes, category: input.category, area: input.area,
+    guard(categories.includes(input.category) && [15, 20, 30, 45, 60, 90].includes(input.minutes))
+    const title = field('title', 65), notes = field('notes', 400)
+    const entry = {id: data.next++, owner: person, give: input.give === true, name, title, notes, category: input.category, area: field('area', 50),
       minutes: input.minutes, due, state: 'Open', offers: [], messages: [], saved: []}
-    data.names[person] = name
     data.tasks.unshift(entry)
     return entry.id
   }
@@ -130,8 +140,7 @@ function change(data, person, input) {
   case 'unsave': task.saved = task.saved.filter(x => x !== person); break
   case 'offer': {
     guard(open && !mine && !reply)
-    const name = field('name', 30), intro = field('intro', 220)
-    data.names[person] = name
+    const intro = field('intro', 220)
     task.offers.push({id: data.next++, user: person, name, intro})
     if (task.owner === 'sample') {
       task.state = 'Matched'
